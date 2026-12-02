@@ -6,7 +6,7 @@ Time: 8 to 10 hours per week, thesis first. Pause 21 Dec to 4 Jan. If a week is 
 
 ## Phase 0: scaffold (week of 2 Dec)
 - [x] Package installs with `pip install -e ".[dev]"`; ruff and pytest pass locally
-- [ ] CI green on GitHub (workflow ready; confirm after the first push)
+- [x] CI green on GitHub (run 46899543086, 2026-12-02)
 - [x] README states goal, synthetic-data limit and how to run
 - [x] Learn note 01: repo, packaging, CI
 

@@ -20,13 +20,11 @@ ruff check .
 ruff format --check .
 ```
 
+- Public repo created at https://github.com/crgfilho15/fraud-risk-platform and pushed by the owner. CI is green (run 46899543086). `START_HERE.md` removed.
+
 ## Next step
-1. Owner: create an empty PUBLIC repo `fraud-risk-platform` on GitHub, then `git remote add origin <url>` and `git push -u origin main`.
-2. Owner: open the Actions tab and confirm the `ci` workflow is green. Then tick "CI green on GitHub" in `docs/ROADMAP.md`.
-3. Owner: delete `START_HERE.md` (it says so itself).
-4. Then run `/phase-gate` to close phase 0 and start phase 1 (synthetic data generator).
+Run `/phase-gate` to close phase 0, then start phase 1 (synthetic data generator).
 
 ## Known issues
-- CI has never run yet; it is only confirmed after the first push.
 - CI tests only Python 3.11; local machine uses 3.14 (see DECISIONS).
 - No dependency lock file yet (planned with Docker in phase 2).
