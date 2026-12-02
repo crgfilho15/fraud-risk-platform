@@ -40,6 +40,13 @@ Entry template:
 - Why: 3.11 is the minimum we promise; local runs already cover a newer version. A matrix doubles CI time for no phase-0 benefit.
 - Trade-off: a bug only on 3.12 or 3.13 would not be caught. Add a matrix if we depend on libraries with version-specific behavior.
 
+## 2026-12-02: Keep the empty eval/questions.jsonl from the kit
+- Context: the reviewer noticed `eval/questions.jsonl` is empty, and phase 5 owns the evaluation set.
+- Options: A) delete it / B) keep it as an empty placeholder
+- Chosen: B.
+- Why: it is part of the starter kit layout, has no content and no code uses it. Deleting and recreating it later adds noise.
+- Trade-off: an empty file in the repo. Nothing is claimed about evaluation until phase 5.
+
 ## 2026-12-02: No config.py yet
 - Context: python-style says config lives in `src/fraudrisk/config.py`.
 - Chosen: do not create it in phase 0.

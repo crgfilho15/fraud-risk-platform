@@ -9,7 +9,7 @@ Current phase: 0
 - Dev dependencies got lower bounds (`pytest>=9.0`, `ruff>=0.17`).
 - README rewritten: goal, synthetic-data limit, status, how to run.
 - Decisions recorded in `docs/DECISIONS.md` (5 entries).
-- Learn note `docs/learn/01-repo-packaging-ci.md` and 3 questions added to `docs/INTERVIEW_BANK.md`.
+- Learn note `docs/learn/01-repo-packaging-ci.md` (7 questions); its 3 best questions were added to `docs/INTERVIEW_BANK.md`.
 
 ## What runs now
 ```

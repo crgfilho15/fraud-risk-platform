@@ -52,7 +52,7 @@ def test_package_imports():
 - CI só no Python 3.11; a máquina local usa 3.14. Um bug exclusivo de 3.12 ou 3.13 passaria.
 - O teste atual é só de fumaça. Ele não valida nenhuma lógica de fraude, porque ainda não existe.
 - As actions usam tag de versão maior (`@v7`) e não SHA do commit. É mais legível, porém menos seguro contra ataque de supply chain.
-- O CI verde ainda precisa ser confirmado no GitHub depois do primeiro `git push`.
+- O CI foi confirmado verde no GitHub após o primeiro push (run `46899543086`, 2026-12-02).
 
 ## Interview questions (English, with short answers)
 1. **Why use a `src/` layout?**
