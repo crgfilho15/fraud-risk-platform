@@ -1,7 +1,7 @@
 ---
 name: phase-gate
 description: Check whether the current phase gate is met, and unlock the CV line only if it is. Use when finishing a phase.
-disable-model-invocation: true
+disable-model-invocation: false
 allowed-tools: Read Bash(git log *) Bash(git status) Bash(python -m pytest *) Bash(ruff check *) Bash(docker compose *)
 ---
 1. Read the gate checklist of the current phase in `docs/ROADMAP.md`.
