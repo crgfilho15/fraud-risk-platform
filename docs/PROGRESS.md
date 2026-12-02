@@ -23,7 +23,8 @@ ruff check .
 ruff format --check .
 ```
 
-- Public repo created at https://github.com/crgfilho15/fraud-risk-platform and pushed by the owner. CI is green (run 46899543086). `START_HERE.md` removed.
+- Public repo: https://github.com/crgfilho15/fraud-risk-platform (pushed by the owner). CI green on the last pushed commit (run 46914879250). `START_HERE.md` removed.
+- Tests: 15 pass (`python -m pytest`).
 
 ## Phase 1, block 1 (2026-12-02): synthetic data generator, done
 - `src/fraudrisk/data/generator.py` and `patterns.py`: seeded generator, 4 fraud patterns (card testing, account takeover, mule ring, unusual geo/amount). Default run: 72,919 rows, 1.53% fraud.
@@ -33,8 +34,26 @@ ruff format --check .
 - Minimum Python raised to 3.12 (numpy 2.5 needs it); CI follows. See DECISIONS.
 - Run: `python -c "from fraudrisk.data.generator import generate; print(generate().head())"`
 
-## Next step
-Phase 1, block 2: Postgres in `docker-compose.yml`, `sql/migrations/001_schemas.sql` (raw, staging, features), `src/fraudrisk/config.py`, and an idempotent loader `src/fraudrisk/data/load.py`. Plan first (more than 2 files). CI will need a Postgres service for the DB tests. Give the owner the lesson for each block.
+## Next step (resume here)
+**Phase 1, block 2: Postgres and ingestion.** The plan for block 2 has NOT been presented yet. Start by presenting it (it touches more than 2 files), then build.
+
+Planned content:
+- `docker-compose.yml` with Postgres only (values from `.env`; `.env.example` has `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `ANTHROPIC_API_KEY`).
+- `sql/migrations/001_schemas.sql`: schemas `raw`, `staging`, `features`.
+- `src/fraudrisk/config.py`: first config module (env vars read in one place).
+- `src/fraudrisk/data/load.py`: idempotent loader (`ON CONFLICT DO NOTHING`; running twice must not duplicate rows). Use `psycopg` with plain SQL. Check current versions before pinning.
+- DB tests, and a `services: postgres` block in `.github/workflows/ci.yml`.
+- Owner needs Docker Desktop open (Docker 29.7.2 and WSL2 Ubuntu are installed and work).
+
+Rules that apply (owner decisions, see DECISIONS):
+- After EACH block, give the owner the easy lesson in Portuguese (numbered ideas, problem then solution, real examples, "para fixar" exercise, 30-second English answer). Memory: `feedback-lessons-per-phase`.
+- Do not propose cutting scope (mule ring, SHAP) when time is lost; extend the phase.
+- After each commit, check `git ls-files` for what was actually committed (a clean `git status` is not proof; see the gitignore incident above).
+- Phase 1 remaining blocks: 2 Postgres and ingestion, 3 SQL features and no-leakage test, 4 baselines and gradient boosting, 5 MLflow, calibration and SHAP, 6 closing (lessons, `/phase-gate`).
+
+Owner pending: `git push` for the latest local commits, then confirm CI green.
+
+Owner exercise from block 1 (done on 2026-12-02): ran the generator, confirmed same seed gives identical data, different seed changes it.
 
 ## Known issues
 - CI tests only Python 3.12; local machine uses 3.14 (see DECISIONS).
