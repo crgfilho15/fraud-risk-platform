@@ -1,6 +1,6 @@
 # Roadmap
 
-Current phase: 0
+Current phase: 1
 
 Time: 8 to 10 hours per week, thesis first. Pause 21 Dec to 4 Jan. If a week is lost, cut scope inside the phase, do not pile work up. Each phase ends in a working, publishable state and unlocks a true CV line.
 
