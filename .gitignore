@@ -8,8 +8,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 mlruns/
-data/
-!data/.gitkeep
+/data/
+!/data/.gitkeep
 eval/results/
 CLAUDE.local.md
 .claude/settings.local.json
