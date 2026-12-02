@@ -81,4 +81,6 @@ assert (a == b).all()  # mesma seed, mesmos números
 - Esquecer `kind="stable"` ao ordenar: empates de timestamp podem sair em ordem diferente.
 - Deixar `fraud_pattern` entrar no modelo (vazamento de rótulo).
 - Gerar a taxa de fraude em cima do total errado: aqui o alvo é sobre as transações legítimas, então a taxa final fica um pouco maior que o alvo.
+- **`.gitignore` com regra larga demais** (erro real daqui): a linha `data/` ignorava qualquer pasta chamada `data`, inclusive `src/fraudrisk/data/`. O gerador não subiu para o GitHub e o CI falhou, enquanto na minha máquina tudo passava. Correção: `/data/` (a barra inicial limita à raiz). Depois de cada commit, confira com `git ls-files` quais arquivos entraram; `git status` limpo não prova isso. Diagnóstico rápido: `git check-ignore -v <arquivo>` mostra qual regra ignora o arquivo.
+- O ruff também respeita o `.gitignore`: arquivos ignorados nunca são verificados, então "ruff passou" pode enganar.
 - Aqui, o `numpy 2.5` exigiu Python 3.12 no CI: o mínimo do projeto subiu de 3.11 para 3.12 (ver `docs/DECISIONS.md`).

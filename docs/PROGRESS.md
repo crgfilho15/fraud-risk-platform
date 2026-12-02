@@ -29,6 +29,7 @@ ruff format --check .
 - `src/fraudrisk/data/generator.py` and `patterns.py`: seeded generator, 4 fraud patterns (card testing, account takeover, mule ring, unusual geo/amount). Default run: 72,919 rows, 1.53% fraud.
 - 15 tests in `tests/test_generator.py` (repeatability, fraud rate, each pattern's signature, invalid config).
 - `docs/FRAUD_PATTERNS.md`, learn note `docs/learn/02-synthetic-data-generator.md`.
+- Incident: the first push of this block failed CI because `.gitignore` rule `data/` hid `src/fraudrisk/data/`. Fixed with `/data/` (commit 71b167e, CI green, run 46914879250). Lesson: check `git ls-files` after each commit.
 - Minimum Python raised to 3.12 (numpy 2.5 needs it); CI follows. See DECISIONS.
 - Run: `python -c "from fraudrisk.data.generator import generate; print(generate().head())"`
 
