@@ -12,7 +12,7 @@ Phase 0 (scaffold). Today the repo contains only the installable Python package,
 
 ## Run
 
-Needs Python 3.11 or newer.
+Needs Python 3.12 or newer.
 
 ```
 python -m venv .venv

@@ -4,7 +4,7 @@
 I started the project with a Python package that anyone can install with one command. I added tests with pytest and a linter and formatter with ruff. A GitHub Actions workflow runs the same checks on every push, so a broken change cannot hide. This is the base for the other phases: the model, the API and the Docker image all reuse this setup.
 
 ## O que construímos
-- `pyproject.toml`: define o pacote `fraudrisk` (nome, versão, Python >= 3.11), as dependências de desenvolvimento (`pytest`, `ruff`) e a configuração das duas ferramentas.
+- `pyproject.toml`: define o pacote `fraudrisk` (nome, versão, Python >= 3.12; começou em 3.11 e subiu na fase 1), as dependências de desenvolvimento (`pytest`, `ruff`) e a configuração das duas ferramentas.
 - `src/fraudrisk/__init__.py`: o pacote, com `__version__`.
 - `tests/test_smoke.py`: um teste que só importa o pacote e confere a versão. Prova que a instalação funciona.
 - `.github/workflows/ci.yml`: roda `ruff check`, `ruff format --check` e `pytest` em todo push e pull request.
@@ -49,7 +49,7 @@ def test_package_imports():
 
 ## Trade-offs e limitações
 - Sem arquivo de lock: as dependências têm só limite mínimo, então duas instalações em datas diferentes podem pegar versões diferentes. Em produção usaríamos lock ou imagem Docker com versões fixas (fase 2).
-- CI só no Python 3.11; a máquina local usa 3.14. Um bug exclusivo de 3.12 ou 3.13 passaria.
+- CI só em uma versão do Python (hoje 3.12); a máquina local usa 3.14. Um bug exclusivo de 3.13 passaria.
 - O teste atual é só de fumaça. Ele não valida nenhuma lógica de fraude, porque ainda não existe.
 - As actions usam tag de versão maior (`@v7`) e não SHA do commit. É mais legível, porém menos seguro contra ataque de supply chain.
 - O CI foi confirmado verde no GitHub após o primeiro push (run `46899543086`, 2026-12-02).

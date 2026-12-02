@@ -33,12 +33,26 @@ Entry template:
 - Trade-off: SHA pinning is safer against supply-chain attacks but harder to read and update. Revisit in phase 4.
 - Also: CI now runs `ruff format --check`, so unformatted code fails the build (same rule as local `ruff format .`).
 
-## 2026-12-02: Local Python is 3.14, CI is 3.11
+## 2026-12-02: Local Python is 3.14, CI is 3.11 (superseded: CI is now 3.12, see below)
 - Context: the owner machine has Python 3.14.1; `requires-python` is `>=3.11`.
 - Options: A) CI on 3.11 only / B) matrix 3.11 and 3.14
 - Chosen: A for now.
 - Why: 3.11 is the minimum we promise; local runs already cover a newer version. A matrix doubles CI time for no phase-0 benefit.
 - Trade-off: a bug only on 3.12 or 3.13 would not be caught. Add a matrix if we depend on libraries with version-specific behavior.
+
+## 2026-12-02: Phase 1 scope is not cut when time is lost (owner decision)
+- Context: the phase 1 plan said "cut scope (e.g. mule ring or SHAP) if a week is lost".
+- Options: A) cut scope inside the phase / B) keep the full scope and extend the phase
+- Chosen: B, by the owner.
+- Why: the mule ring pattern and SHAP are the parts that teach the most and make the project stronger in interviews.
+- Trade-off: the phase may end later than mid January. Work is still done in order, one block at a time.
+
+## 2026-12-02: Minimum Python becomes 3.12 (supersedes "CI is 3.11")
+- Context: phase 1 needs numpy and pandas. Checked on PyPI: numpy 2.5.5 needs Python >= 3.12; pandas 3.1.2 needs >= 3.11.
+- Options: A) keep 3.11 and use older numpy/pandas / B) raise the minimum to 3.12 and use current versions
+- Chosen: B. `requires-python >=3.12`, CI on 3.12, ruff target py312, `numpy>=2.5`, `pandas>=3.1`.
+- Why: CLAUDE.md says "3.11+", so 3.12 is allowed. CI and the local machine (3.14) now run the same library versions, and we avoid old pandas behavior that changed in 3.x.
+- Trade-off: people on Python 3.11 cannot install the project. Fine for a portfolio repo.
 
 ## 2026-12-02: Keep the empty eval/questions.jsonl from the kit
 - Context: the reviewer noticed `eval/questions.jsonl` is empty, and phase 5 owns the evaluation set.
