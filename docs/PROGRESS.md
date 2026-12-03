@@ -64,8 +64,16 @@ ruff format --check .
 - Open observation: the weekly fraud rate varies from 0.6 to 2.7 percent (bursts), and the train part has 1.30 percent against 1.81 for validation and test. Cause not investigated.
 - Confirmed green on GitHub (run 47098159885, 66 passed, 0 skipped; scikit-learn installs fine in CI).
 
+## Phase 1, block 5 (2026-12-03): MLflow, calibration and SHAP, done locally
+- `models/calibration.py` (Platt or isotonic, chosen on validation; Brier; reliability table; `CalibratedScorer`), `models/explain.py` (SHAP top reasons), `models/experiment.py` (whole run), `models/tracking.py` (MLflow). MLflow 3.18.0, SHAP 0.54.1, matplotlib pinned as lower bounds. Store: `mlflow.db` (SQLite, in `.gitignore`).
+- Result on test, read once: Platt chosen; ECE 0.0024 to 0.0009; Brier 0.0028 to 0.0024; calibrated cost threshold 0.073 (theory 1/11 = 0.091); cost 225 against 2960 if nothing is flagged.
+- Bug found by the new additivity test: SHAP did not add up (error about 22 log-odds) with native categorical splits. Fixed by reading categories as integer codes (validation PR-AUC 0.973 against 0.971). SHAP reasons printed before the fix were discarded. Block 4 numbers moved only in the third decimal (test 0.969 to 0.970); learn note 05 corrected.
+- Isotonic collapsed 155 scores into 6 values on a toy table and PR-AUC fell 0.997 to 0.957 (ties); covered by a test.
+- Tests: 88 pass locally (was 66). Learn note `docs/learn/06-mlflow-calibration-shap.md`; 4 questions in INTERVIEW_BANK; 3 decisions in DECISIONS.
+- Not yet checked: that mule ring and geo patterns show up in the reasons (examples shown are the 5 riskiest rows only). CI time with mlflow and shap installed: check on the next push.
+
 ## Next step (resume here)
-**Phase 1, block 5: MLflow, calibration and SHAP.** Present the plan first (it touches more than 2 files), then build.
+**Phase 1, block 6: closing.** Give the block 5 lesson, check CI time after the push, optionally look at which patterns the SHAP reasons cover, run the `reviewer` subagent on the phase diff, then `/phase-gate`. The planned content below was block 5 and is done (kept for reference).
 
 Planned content (from `.claude/rules/ml.md`):
 - MLflow: log params, metrics, data window and git commit for every run; register the chosen model. Check the current MLflow version before pinning. Keep the tracking store local (a folder or SQLite) and out of git.
@@ -75,14 +83,16 @@ Planned content (from `.claude/rules/ml.md`):
 
 Owner pending:
 1. (done 2026-12-03: pushed, CI green)
-2. Exercise: run `python -m fraudrisk.models.train`, then change `COST_FN` in `models/train.py` from 10 to 1 and run again. See how the chosen threshold and the cost change. Then undo it with `git checkout src/fraudrisk/models/train.py`.
+2. Exercise (block 4): run `python -m fraudrisk.models.train`, then change `COST_FN` in `models/train.py` from 10 to 1 and run again. See how the chosen threshold and the cost change. Then undo it with `git checkout src/fraudrisk/models/train.py`.
+
+3. Exercise (block 5): run `python -m fraudrisk.models.experiment` twice, open `mlflow ui --backend-store-uri sqlite:///mlflow.db`, compare the two runs, and find the registered model `fraud-gradient-boosting` (two versions).
 
 Rules that apply (owner decisions, see DECISIONS):
 - After EACH block, give the owner the easy lesson in Portuguese (numbered ideas, problem then solution, real examples, "para fixar" exercise, 30-second English answer). Memory: `feedback-lessons-per-phase`.
 - Do not propose cutting scope (mule ring, SHAP) when time is lost; extend the phase.
 - After each commit, check `git ls-files` for what was actually committed (a clean `git status` is not proof; see the gitignore incident above).
 - Claude may load `.env` inside a command to run DB tests, and must never print its values (memory `feedback-load-env-for-tests`).
-- Phase 1 remaining blocks: 5 MLflow, calibration and SHAP, 6 closing (lessons, `/phase-gate`).
+- Phase 1 remaining blocks: 6 closing (lessons, `/phase-gate`).
 
 Owner exercise from block 1 (done on 2026-12-02): ran the generator, confirmed same seed gives identical data, different seed changes it.
 

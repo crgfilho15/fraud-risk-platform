@@ -30,7 +30,7 @@ I split the data by time: train on the oldest 50 days, choose the model and the 
 **`class_weight="balanced"`.** Dá mais peso às fraudes na função de perda, para o modelo não ignorar a classe rara.
 
 ## Resultados (dados sintéticos)
-PR-AUC: regra 0,635, regressão logística 0,818, gradient boosting 0,969 no teste (validação: 0,684, 0,879, 0,971). Recall com precisão 0,8 no teste: 0,483 (regra), 0,679 (logística) e 0,953 (gradient boosting).
+PR-AUC: regra 0,635, regressão logística 0,818, gradient boosting 0,970 no teste (validação: 0,684, 0,879, 0,973; os valores do gradient boosting mudaram na terceira casa no bloco 5, veja a nota 06). Recall com precisão 0,8 no teste: 0,483 (regra), 0,679 (logística) e 0,953 (gradient boosting).
 
 ## Trade-offs e limitações
 - **O número é alto porque os padrões são meus.** Os modelos aprendem as regras que eu escrevi. Não diz nada sobre fraude real.

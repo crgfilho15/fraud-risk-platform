@@ -128,5 +128,27 @@ Entry template:
 ## 2026-12-03: scikit-learn HistGradientBoosting instead of XGBoost or LightGBM
 - Options: A) `HistGradientBoostingClassifier` (scikit-learn 1.9.1) / B) XGBoost / C) LightGBM
 - Chosen: A.
-- Why: no extra dependency, handles missing values and categories natively, fast enough for 73 thousand rows, and the owner can explain it with the same API as the baselines.
+- Why: no extra dependency, handles missing values, fast enough for 73 thousand rows, and the owner can explain it with the same API as the baselines.
 - Trade-off: XGBoost and LightGBM are more common on job descriptions. Swapping is easy later because the model sits behind one `Pipeline`.
+
+## 2026-12-03: Gradient boosting reads categories as plain integer codes (changes block 4)
+- Context: in block 5 a test showed that SHAP's `TreeExplainer` does not add up (base value plus contributions differ from the model margin by about 22 log-odds) when the model uses native categorical splits (`categorical_features`). Numeric-only trees were exact (error 1e-13).
+- Options: A) keep native categories and explain with the slow model-agnostic `PermutationExplainer` / B) read the integer codes as numbers and keep the fast, exact `TreeExplainer` / C) one-hot encode
+- Chosen: B. Checked on VALIDATION only: PR-AUC 0.973 (B) against 0.971 (A). Test PR-AUC moved from 0.969 to 0.970.
+- Why: an API must explain a transaction in milliseconds and the explanation must add up to the score. There are only 7 merchant categories and 9 countries, so little is lost.
+- Trade-off: the integer codes give the categories an arbitrary order; trees can still isolate any level with a few splits. With many levels (thousands of merchants) this would need target or hash encoding.
+- Honesty note: SHAP reasons printed before this fix were wrong and were thrown away. The additivity test (`tests/test_explain.py`) now guards this.
+
+## 2026-12-03: MLflow with a local SQLite store, tracked by commit; model files saved with skops
+- Options: A) file store in `mlruns/` / B) SQLite file `mlflow.db` / C) MLflow server in Docker now
+- Chosen: B (`MLFLOW_TRACKING_URI`, default `sqlite:///mlflow.db`, read in `config.py`). The model registry needs a database store, and the file store is being phased out. `mlflow.db`, `mlruns/` and `mlartifacts/` are in `.gitignore`. A server comes with Docker in phase 2.
+- MLflow 3.18 saves sklearn models with skops and refuses unknown types. Instead of switching to pickle I list the trusted types (our two classes and scikit-learn internals). Rule: only load model files this project made.
+- Each run logs: seed, costs, split dates, rows, dates and fraud rate per split, calibration method, commit and dirty flag, validation and test metrics, reliability plot, SHAP importance, example reasons, and the registered model `fraud-gradient-boosting`.
+- Trade-off: runs on a dirty working tree are tagged `git_dirty=True` instead of blocked.
+
+## 2026-12-03: Calibration: Platt or isotonic chosen on validation, fitted on validation, reported on test once
+- Context: `class_weight="balanced"` makes raw scores over-state risk, so they are not probabilities.
+- Chosen: `choose_method` fits each method on the first half of validation and measures Brier on the second half (time order kept); the winner is refitted on all of validation. The cost threshold is then picked on the calibrated validation probabilities.
+- Result on synthetic data: Platt won. Test ECE 0.0024 to 0.0009, Brier 0.0028 to 0.0024. The bands in the middle have only 10 to 30 rows, so they are noisy.
+- Isotonic is a staircase: on small data it merged 155 distinct scores into 6 values and PR-AUC fell from 0.997 to 0.957 on a toy table (ties destroy ranking detail). A test documents this.
+- Trade-off: Platt assumes a sigmoid shape. With real data and thousands of frauds isotonic could win; the code chooses by data, not by taste.

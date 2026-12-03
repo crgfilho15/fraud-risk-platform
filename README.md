@@ -13,9 +13,11 @@ Phase 1 (data and model), in progress. What exists and runs today:
 - a seeded synthetic transaction generator with four fraud patterns;
 - PostgreSQL in Docker Compose, with `raw`, `staging` and `features` layers and an idempotent loader;
 - time-window features in SQL (per card, device and merchant over 1 h, 24 h and 7 d), with tests that prove no future data leaks into past rows;
-- a comparison of a hand-written rule, logistic regression and gradient boosting, using a time-based train, validation and test split.
+- a comparison of a hand-written rule, logistic regression and gradient boosting, using a time-based train, validation and test split;
+- experiment tracking and a model registry in MLflow (params, metrics, data dates, git commit);
+- probability calibration (fitted on validation only) and SHAP explanations with the top reasons per transaction.
 
-On the synthetic data, gradient boosting reaches a PR-AUC of about 0.97 on the test period (rule 0.64, logistic regression 0.82; fraud rate 1.8 percent). Read this number with the limit above in mind: it mostly shows that the model recovers the patterns I generated. Not built yet: experiment tracking, calibration, explanations, the API, orchestration, cloud deployment and the LLM assistant. The plan is in `docs/ROADMAP.md` and the current state is in `docs/PROGRESS.md`.
+On the synthetic data, gradient boosting reaches a PR-AUC of about 0.97 on the test period (rule 0.64, logistic regression 0.82; fraud rate 1.8 percent). Read this number with the limit above in mind: it mostly shows that the model recovers the patterns I generated. Not built yet: the API, orchestration, cloud deployment and the LLM assistant. The plan is in `docs/ROADMAP.md` and the current state is in `docs/PROGRESS.md`.
 
 ## Run
 
@@ -41,5 +43,7 @@ docker compose up -d postgres
 set -a; . ./.env; set +a          # bash; loads the POSTGRES_* variables
 python -m fraudrisk.pipeline      # generate, load, staging, quality checks, features
 python -m fraudrisk.models.train  # compare the three models
+python -m fraudrisk.models.experiment  # calibrate, explain, log to MLflow and register the model
+mlflow ui --backend-store-uri sqlite:///mlflow.db   # browse runs at http://localhost:5000
 python -m pytest                  # database tests use a separate "_test" database
 ```

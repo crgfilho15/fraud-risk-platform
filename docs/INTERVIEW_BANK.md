@@ -26,5 +26,11 @@ Best questions from each learn note, with a short English answer. Updated by Cla
 - **Why not accuracy for fraud?** With 1.8 percent fraud, "never fraud" is 98 percent accurate and catches nothing. I use PR-AUC and recall at a fixed precision.
 - **What does PR-AUC 0.97 mean on your data, and what does it not mean?** The model ranks fraud above normal rows very well here. It does not transfer to real fraud, because I wrote the patterns myself.
 
+## 06. MLflow, calibration and SHAP
+- **What is calibration and why does a fraud API need it?** It makes the score match real frequencies, so "0.4" means about 40 in 100. The cost threshold and the analysts depend on it.
+- **Why fit the calibrator on validation?** Train rows are over-confident (the model saw them) and test is for reporting once.
+- **How do you know a SHAP explanation is right?** Base value plus contributions must equal the model output. My test failed with native categorical splits (error of 22 log-odds), so I changed how the model reads categories.
+- **Does calibration change PR-AUC?** Platt does not. Isotonic can create ties and lower it: 0.997 to 0.957 on small data.
+
 ## Weak spots
 (filled by /interview-drill)
