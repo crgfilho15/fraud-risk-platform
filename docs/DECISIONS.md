@@ -65,3 +65,23 @@ Entry template:
 - Context: python-style says config lives in `src/fraudrisk/config.py`.
 - Chosen: do not create it in phase 0.
 - Why: nothing reads configuration yet; an empty module would be magic code. Create it in phase 1 with the first database setting.
+
+## 2026-12-03: Postgres 18 image, psycopg 3 with plain SQL
+- Context: phase 1 block 2 needs a database and a Python driver.
+- Options: A) postgres:16 or 17 / B) postgres:18; driver: psycopg 3, psycopg2 or SQLAlchemy
+- Chosen: `postgres:18` and `psycopg[binary]>=3.3` (3.3.9 on PyPI on this date), plain SQL, no ORM.
+- Why: 18 is the current major on Docker Hub (a web search showed it; the page was a cached snapshot, so re-check before a production pin). psycopg 3 is the maintained driver. Plain SQL is what the owner must explain in interviews and what the feature step (window functions) needs anyway.
+- Trade-off: Postgres 18 stores data under `/var/lib/postgresql` (not `.../data`), so the compose volume uses that path. No ORM means a little more hand-written SQL.
+
+## 2026-12-03: The loader applies migrations, not docker-entrypoint-initdb.d
+- Context: migrations in `sql/migrations/` must run locally (Compose) and in CI (a `services:` container).
+- Options: A) mount the folder into `docker-entrypoint-initdb.d` / B) `apply_migrations()` in Python
+- Chosen: B. Every migration uses `IF NOT EXISTS`, so it is safe to re-run.
+- Why: initdb.d runs only when the volume is first created, so a new migration would be silently skipped on an existing volume. It also does not exist in CI. One code path for both.
+- Trade-off: no migration history table yet. If a migration ever needs to run only once (for example an ALTER), add a `schema_migrations` table first.
+
+## 2026-12-03: Deny rule `.env.*` replaced by specific names
+- Context: `Read(./.env.*)` also blocked `.env.example`, which is public, has no secrets and is needed to explain setup. The owner asked to remove the block.
+- Chosen: keep `Read(./.env)`, `Read(./.env.local)` and `Read(./.env.production)` denied; drop the wildcard.
+- Why: deny rules have no exceptions, so a wildcard cannot protect `.env` variants and allow `.env.example` at once.
+- Trade-off: a secrets file with another name (for example `.env.staging`) is not protected by this rule. Add it to the list if one is created.
