@@ -106,3 +106,27 @@ Entry template:
 - Chosen: B.
 - Why: with A, a crash between the test and its cleanup still pollutes the dev data. With B the dev database is never touched. Verified: row counts (72,919 / 72,919 / 72,919) are identical before and after `pytest`.
 - Trade-off: the DB user needs the CREATEDB right. True for the local container and for the CI service.
+
+## 2026-12-03: Split in three by date: train until 19 Feb, validation 20 Feb to 11 Mar, test from 12 Mar
+- Context: `.claude/rules/ml.md` asks for train < validation < test, never shuffled, and no tuning on test.
+- Options: A) two parts (train and validation) / B) three parts by date, about 50, 20 and 20 days
+- Chosen: B (`VALID_START`, `TEST_START` in `models/dataset.py`). Rows: 40,279 / 16,294 / 16,346; frauds: 522 / 295 / 296.
+- Why: validation chooses the model and the threshold; test is read once. 20 days of test still has about 300 frauds, enough for a stable number.
+- Trade-off: the fraud rate differs per part (1.30, 1.81, 1.81 percent) because frauds come in bursts; weekly rates in the data go from 0.6 to 2.7 percent. Absolute PR-AUC values are therefore not exactly comparable across parts. Cause of the lower train rate was not investigated further.
+
+## 2026-12-03: Model inputs are a whitelist; no tuning; class weights for imbalance
+- Chosen: `FEATURES` is an explicit list in `models/dataset.py`. Both learned models use `class_weight="balanced"`, scikit-learn defaults and a fixed seed (42). No hyperparameter search yet.
+- Why: a whitelist means a new column in the table never becomes a feature by accident (identifier, timestamp and label are excluded on purpose, and a test checks it). Class weights are the simple first answer to 1.5 percent fraud, as the ML rules ask. Tuning is left out so that the comparison is clean; if it is added later it happens on validation only.
+- Trade-off: defaults may leave some performance unused. On this synthetic data the result is already very high, so more tuning would add little information.
+
+## 2026-12-03: Cost-based threshold with an assumed 10 to 1 cost
+- Context: the ML rules want a threshold based on cost (a missed fraud costs more than a false alarm).
+- Chosen: `COST_FN = 10`, `COST_FP = 1` in relative units, chosen on validation (`threshold_by_cost`), then applied unchanged to test.
+- Why: a real bank would use real money figures (amount lost, review cost). We have none, so 10 to 1 is a labelled assumption, easy to change in one place.
+- Trade-off: the cost numbers in the tables are in made-up units; only the comparison between models is meaningful.
+
+## 2026-12-03: scikit-learn HistGradientBoosting instead of XGBoost or LightGBM
+- Options: A) `HistGradientBoostingClassifier` (scikit-learn 1.9.1) / B) XGBoost / C) LightGBM
+- Chosen: A.
+- Why: no extra dependency, handles missing values and categories natively, fast enough for 73 thousand rows, and the owner can explain it with the same API as the baselines.
+- Trade-off: XGBoost and LightGBM are more common on job descriptions. Swapping is easy later because the model sits behind one `Pipeline`.

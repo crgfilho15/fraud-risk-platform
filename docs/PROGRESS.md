@@ -54,26 +54,35 @@ ruff format --check .
 - Confirmed green on GitHub (run 47095072888, 37 passed, 0 skipped): the separate test database is created fine by the CI service user.
 - Run (bash): `docker compose up -d postgres`, then `set -a; . ./.env; set +a; python -m fraudrisk.pipeline; python -m pytest`.
 
-## Next step (resume here)
-**Phase 1, block 4: baselines and gradient boosting.** Present the plan first (it touches more than 2 files), then build.
+## Phase 1, block 4 (2026-12-03): baselines and gradient boosting, done locally
+- `src/fraudrisk/models/`: `dataset.py` (explicit `FEATURES` list, temporal split train < 20 Feb <= validation < 12 Mar <= test), `metrics.py` (PR-AUC, recall at fixed precision, cost threshold), `estimators.py` (hand-written rule, logistic regression, HistGradientBoosting), `train.py`.
+- Run: `python -m fraudrisk.models.train` (database up, `.env` loaded).
+- Result on synthetic data, PR-AUC validation / test: rule 0.684 / 0.635, logistic regression 0.879 / 0.818, gradient boosting 0.971 / 0.969 (fraud rate 1.81 percent). Gradient boosting beats both baselines and is chosen on validation. The score mostly shows that the model learns the patterns the owner wrote; it does not transfer to real fraud.
+- Tests: 66 pass with the database up. Models and metrics tests need no database.
+- README updated with what exists and the caveat.
+- Decisions in DECISIONS (three-way split, whitelist and no tuning, cost 10 to 1 as an assumption, HistGradientBoosting instead of XGBoost). Learn note `docs/learn/05-baselines-and-gradient-boosting.md`; 3 questions in INTERVIEW_BANK.
+- Open observation: the weekly fraud rate varies from 0.6 to 2.7 percent (bursts), and the train part has 1.30 percent against 1.81 for validation and test. Cause not investigated.
+- NOT yet confirmed on GitHub: CI for the block 4 commits (the owner pushes).
 
-Planned content:
-- Read `features.transaction_features` into pandas. Temporal split (train on earlier days, validate on later days; never a random split).
-- Baselines first: a rule-based baseline and logistic regression, so the gradient boosting model has something to beat.
-- Gradient boosting (check current versions of scikit-learn and the library before pinning).
-- Metrics for a rare class (1.5% fraud): PR-AUC, recall at a fixed false-positive rate. Accuracy is useless here. Report honestly that the data is synthetic.
-- Features must not include `is_fraud`, `transaction_id` or `timestamp` as inputs.
+## Next step (resume here)
+**Phase 1, block 5: MLflow, calibration and SHAP.** Present the plan first (it touches more than 2 files), then build.
+
+Planned content (from `.claude/rules/ml.md`):
+- MLflow: log params, metrics, data window and git commit for every run; register the chosen model. Check the current MLflow version before pinning. Keep the tracking store local (a folder or SQLite) and out of git.
+- Calibration: check that predicted probabilities match real frequencies (reliability curve, Brier score). `class_weight="balanced"` pushes probabilities up, so expect miscalibration. Fit the calibrator on validation, never on test.
+- Explanations: SHAP (or feature importance) so the future API can return top reasons. Check that the top features make sense against `docs/FRAUD_PATTERNS.md`.
+- Optional check of the open observation above.
 
 Owner pending:
-1. (done 2026-12-03: pushed, CI green)
-2. Exercise: run `python -m fraudrisk.pipeline` twice, then `python -m pytest`, and check that the row counts in `raw`, `staging` and `features` stay 72,919 each time.
+1. `git push` the block 4 commits and confirm CI is green (scikit-learn is a new dependency in CI).
+2. Exercise: run `python -m fraudrisk.models.train`, then change `COST_FN` in `models/train.py` from 10 to 1 and run again. See how the chosen threshold and the cost change. Then undo it with `git checkout src/fraudrisk/models/train.py`.
 
 Rules that apply (owner decisions, see DECISIONS):
 - After EACH block, give the owner the easy lesson in Portuguese (numbered ideas, problem then solution, real examples, "para fixar" exercise, 30-second English answer). Memory: `feedback-lessons-per-phase`.
 - Do not propose cutting scope (mule ring, SHAP) when time is lost; extend the phase.
 - After each commit, check `git ls-files` for what was actually committed (a clean `git status` is not proof; see the gitignore incident above).
 - Claude may load `.env` inside a command to run DB tests, and must never print its values (memory `feedback-load-env-for-tests`).
-- Phase 1 remaining blocks: 4 baselines and gradient boosting, 5 MLflow, calibration and SHAP, 6 closing (lessons, `/phase-gate`).
+- Phase 1 remaining blocks: 5 MLflow, calibration and SHAP, 6 closing (lessons, `/phase-gate`).
 
 Owner exercise from block 1 (done on 2026-12-02): ran the generator, confirmed same seed gives identical data, different seed changes it.
 

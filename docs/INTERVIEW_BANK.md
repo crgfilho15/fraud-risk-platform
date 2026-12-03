@@ -21,5 +21,10 @@ Best questions from each learn note, with a short English answer. Updated by Cla
 - **How is a window function different from GROUP BY?** It computes a value per row over related rows and keeps every row. GROUP BY collapses rows into one.
 - **How do you catch a mule ring with features?** Count distinct cards per merchant in a short window. Each card looks normal alone; the merchant does not.
 
+## 05. Baselines, temporal split and gradient boosting
+- **Why split by time and not randomly?** The model is trained on the past and scores the future. A random split leaks future information into training and inflates the score.
+- **Why not accuracy for fraud?** With 1.8 percent fraud, "never fraud" is 98 percent accurate and catches nothing. I use PR-AUC and recall at a fixed precision.
+- **What does PR-AUC 0.97 mean on your data, and what does it not mean?** The model ranks fraud above normal rows very well here. It does not transfer to real fraud, because I wrote the patterns myself.
+
 ## Weak spots
 (filled by /interview-drill)
