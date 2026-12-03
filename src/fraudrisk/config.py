@@ -39,3 +39,11 @@ def load_db_config() -> DbConfig:
         host=os.environ.get("POSTGRES_HOST", "localhost"),
         port=int(os.environ.get("POSTGRES_PORT", "5432")),
     )
+
+
+def mlflow_tracking_uri() -> str:
+    """Where MLflow keeps runs. Default: a local SQLite file (ignored by git).
+
+    Set MLFLOW_TRACKING_URI to point to a server later (phase 2 onwards).
+    """
+    return os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")

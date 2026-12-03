@@ -1,0 +1,81 @@
+"""End-to-end experiment on made-up data, with MLflow writing to a temporary folder."""
+
+import numpy as np
+import pytest
+from mlflow import MlflowClient
+from model_data import make_df
+
+from fraudrisk.models.calibration import fit_calibrator
+from fraudrisk.models.experiment import calibrate_on_validation, run_experiment
+from fraudrisk.models.metrics import pr_auc
+from fraudrisk.models.tracking import REGISTERED_MODEL, git_info, log_experiment
+
+
+@pytest.fixture(scope="module")
+def experiment():
+    return run_experiment(make_df())
+
+
+def test_chosen_model_is_a_learned_one_picked_on_validation(experiment):
+    val = experiment["result"]["validation"]
+    learned = {m: v["pr_auc"] for m, v in val.items() if m != "rule"}
+    assert experiment["model_name"] == max(learned, key=learned.get)
+
+
+def test_calibrator_is_fitted_on_validation_only(experiment):
+    result = experiment["result"]
+    name = experiment["model_name"]
+    y_v = result["splits"]["validation"]["is_fraud"].to_numpy()
+    s_v = result["scores"][name]["validation"]
+    s_t = result["scores"][name]["test"]
+    y_t = result["splits"]["test"]["is_fraud"].to_numpy()
+    base = calibrate_on_validation(y_v, s_v, y_t, s_t)
+    flipped = calibrate_on_validation(y_v, s_v, 1 - y_t, s_t)  # same validation, other test labels
+    grid = np.linspace(0.01, 0.99, 50)
+    assert np.array_equal(base["calibrator"](grid), flipped["calibrator"](grid))
+    assert base["threshold"] == flipped["threshold"]
+
+
+def test_platt_keeps_the_ranking_but_isotonic_can_create_ties(experiment):
+    result, name = experiment["result"], experiment["model_name"]
+    y_v = result["splits"]["validation"]["is_fraud"].to_numpy()
+    s_v = result["scores"][name]["validation"]
+    s_t = result["scores"][name]["test"]
+    y_t = result["splits"]["test"]["is_fraud"].to_numpy()
+    platt = fit_calibrator("platt", s_v, y_v)(s_t)
+    isotonic = fit_calibrator("isotonic", s_v, y_v)(s_t)
+    assert pr_auc(y_t, platt) == pytest.approx(pr_auc(y_t, s_t), abs=1e-3)
+    # the staircase merges many different scores into the same value: ranking detail is lost
+    assert len(np.unique(isotonic)) < len(np.unique(s_t)) / 4
+
+
+def test_run_is_logged_with_params_metrics_tags_and_model(experiment, tmp_path, monkeypatch):
+    uri = f"sqlite:///{(tmp_path / 'mlflow.db').as_posix()}"
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
+    monkeypatch.chdir(tmp_path)  # artifacts go to the temporary folder, not the repo
+    run_id = log_experiment(experiment)
+    client = MlflowClient(uri)
+    run = client.get_run(run_id)
+    for p in (
+        "seed",
+        "valid_start",
+        "test_start",
+        "data_train_start",
+        "data_test_end",
+        "data_train_rows",
+        "calibration_method",
+        "cost_fn",
+    ):
+        assert p in run.data.params, p
+    for m in ("valid_gradient_boosting_pr_auc", "test_brier_before", "test_brier_after"):
+        assert m in run.data.metrics, m
+    assert "git_commit" in run.data.tags and run.data.tags["data"] == "synthetic"
+    versions = client.search_model_versions(f"name='{REGISTERED_MODEL}'")
+    assert len(versions) == 1
+    artifacts = {a.path for a in client.list_artifacts(run_id)}
+    assert {"reliability.png", "shap_importance.csv", "example_reasons.json"} <= artifacts
+
+
+def test_git_info_has_the_expected_keys():
+    info = git_info()
+    assert set(info) == {"git_commit", "git_dirty"}

@@ -27,8 +27,13 @@ COST_FP = 1.0
 PRECISIONS = (0.5, 0.8)
 
 
-def score_models(train: pd.DataFrame, others: dict[str, pd.DataFrame]) -> dict[str, dict]:
-    """Fit the learned models on train; return {model: {split_name: score array}}."""
+def score_models(
+    train: pd.DataFrame, others: dict[str, pd.DataFrame]
+) -> tuple[dict[str, dict], dict]:
+    """Fit the learned models on train.
+
+    Returns ({model: {split_name: score array}}, {model_name: fitted pipeline}).
+    """
     models = {
         "logistic_regression": logistic_regression(),
         "gradient_boosting": gradient_boosting(),
@@ -39,7 +44,7 @@ def score_models(train: pd.DataFrame, others: dict[str, pd.DataFrame]) -> dict[s
         scores[name] = {
             split: model.predict_proba(df[FEATURES])[:, 1] for split, df in others.items()
         }
-    return scores
+    return scores, models
 
 
 def evaluate(y: np.ndarray, score: np.ndarray, threshold: float | None = None) -> dict:
@@ -57,7 +62,7 @@ def evaluate(y: np.ndarray, score: np.ndarray, threshold: float | None = None) -
 
 def run(df: pd.DataFrame) -> dict:
     train, valid, test = temporal_split(df)
-    scores = score_models(train, {"validation": valid, "test": test})
+    scores, models = score_models(train, {"validation": valid, "test": test})
     y_valid, y_test = valid[LABEL].to_numpy(), test[LABEL].to_numpy()
 
     validation = {m: evaluate(y_valid, s["validation"]) for m, s in scores.items()}
@@ -66,7 +71,14 @@ def run(df: pd.DataFrame) -> dict:
     test_result = {
         m: evaluate(y_test, scores[m]["test"], threshold=validation[m]["threshold"]) for m in scores
     }
-    return {"validation": validation, "test": test_result, "chosen": chosen}
+    return {
+        "validation": validation,
+        "test": test_result,
+        "chosen": chosen,
+        "scores": scores,  # raw scores per model and split, for calibration and logging
+        "models": models,  # fitted pipelines (the rule has none)
+        "splits": {"train": train, "validation": valid, "test": test},
+    }
 
 
 def format_table(title: str, rows: dict[str, dict]) -> str:
