@@ -38,7 +38,7 @@ ruff format --check .
 - `docker-compose.yml` (`postgres:18`, healthcheck), `sql/migrations/001_schemas.sql` and `002_raw_transactions.sql`.
 - `src/fraudrisk/config.py` (env vars in one place) and `src/fraudrisk/data/load.py` (`apply_migrations`, idempotent `load_transactions`).
 - `tests/test_load.py`: 5 tests. With the database up: 20 tests pass, 0 skipped. Without it: 17 pass, 3 skipped.
-- CI got a `services: postgres` block. NOT yet confirmed on GitHub: the owner must push and check the run.
+- CI got a `services: postgres` block. Confirmed green on GitHub (run 47089637379, 20 passed, 0 skipped, so the DB tests ran in CI).
 - Decisions in DECISIONS (Postgres 18 and psycopg 3, loader applies migrations, `.env.*` deny rule narrowed). Learn note `docs/learn/03-postgres-ingestion.md`; 3 questions in INTERVIEW_BANK.
 - Not yet run by hand: `python -m fraudrisk.data.load` on the full default dataset (72,919 rows). Tests only load a small one. This is the owner exercise below.
 - Run (bash): `docker compose up -d postgres`, then `set -a; . ./.env; set +a; python -m pytest`.
@@ -53,7 +53,7 @@ Planned content (from `.claude/rules/data-sql.md`):
 - A new migration file `003_...sql`; run it through `apply_migrations`.
 
 Owner pending:
-1. `git push`, then confirm CI is green with the Postgres service (first run of DB tests on GitHub).
+1. (done 2026-12-03: pushed, CI green)
 2. Exercise: `docker compose up -d postgres`, load the variables, run `python -m fraudrisk.data.load` twice, and check `docker compose exec postgres psql -U <user> -d <db> -c "select count(*) from raw.transactions"`. Expect the same count both times.
 
 Rules that apply (owner decisions, see DECISIONS):
