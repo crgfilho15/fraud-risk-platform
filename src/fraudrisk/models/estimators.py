@@ -62,7 +62,10 @@ def gradient_boosting() -> Pipeline:
     """The candidate: histogram gradient boosting (trees built one after another).
 
     Trees do not need scaling and handle missing values themselves. Categories become integer
-    codes and are declared categorical so the trees treat them as groups, not as an order.
+    codes and are read as plain numbers (the trees split on "code <= k"). We do NOT declare
+    them as native categorical: SHAP's TreeExplainer reads those splits wrongly and its
+    explanations stop adding up to the score (tested: error of about 20 log-odds). With only 7
+    and 9 levels, validation PR-AUC was the same (0.973 vs 0.971).
     """
     pre = ColumnTransformer(
         [
@@ -74,11 +77,8 @@ def gradient_boosting() -> Pipeline:
             ),
         ]
     )
-    n_num = len(NUMERIC_FEATURES)
-    cat_mask = [False] * n_num + [True] * len(CATEGORICAL_FEATURES)
     model = HistGradientBoostingClassifier(
         class_weight="balanced",
-        categorical_features=cat_mask,
         early_stopping=False,  # no hidden internal split: validation is ours to control
         random_state=SEED,
     )
