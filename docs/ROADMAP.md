@@ -1,6 +1,6 @@
 # Roadmap
 
-Current phase: 1
+Current phase: 2
 
 Time: 8 to 10 hours per week, thesis first. Pause 21 Dec to 4 Jan. If a week is lost, extend the phase; do not cut planned items such as the mule ring pattern or SHAP (owner decision, 2026-12-02). Each phase ends in a working, publishable state and unlocks a true CV line.
 
@@ -11,10 +11,10 @@ Time: 8 to 10 hours per week, thesis first. Pause 21 Dec to 4 Jan. If a week is 
 - [x] Learn note 01: repo, packaging, CI
 
 ## Phase 1: data and model (to mid Jan)
-- [ ] Seeded generator with documented fraud patterns, loaded to Postgres (raw, staging, features)
-- [ ] SQL window features with a no-leakage test and data-quality checks
-- [ ] Baselines (rule, logistic) and gradient boosting, temporal split, PR-AUC, cost-based threshold
-- [ ] MLflow runs and registered model; honest results table in README
+- [x] Seeded generator with documented fraud patterns, loaded to Postgres (raw, staging, features) (72,919 rows in each layer, 2026-12-03)
+- [x] SQL window features with a no-leakage test and data-quality checks (7 quality checks; leakage tests checked by injecting 4 leaks)
+- [x] Baselines (rule, logistic) and gradient boosting, temporal split, PR-AUC, cost-based threshold (test PR-AUC 0.635, 0.818, 0.970)
+- [x] MLflow runs and registered model; honest results table in README (model `fraud-gradient-boosting`, results table in README)
 - CV line unlocked: "Built a fraud-detection pipeline with SQL features, temporal validation and MLflow tracking (synthetic data)."
 
 ## Phase 2: serving and containers (to end Jan)

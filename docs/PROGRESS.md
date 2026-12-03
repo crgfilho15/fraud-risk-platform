@@ -1,10 +1,16 @@
 # Progress
 
 Last session: 2026-12-03
-Current phase: 1 (phase 0 closed 2026-12-02 by `/phase-gate`; reviewer found no blocking issues)
+Current phase: 2 (phase 0 closed 2026-12-02 and phase 1 closed 2026-12-03 by `/phase-gate`; reviewer found no leakage and no secrets)
 
 ## CV and LinkedIn line unlocked
-Phase 0 unlocks no CV line: a scaffold alone is not a result. Do not claim anything yet. The first honest line comes after phase 1: "Built a fraud-detection pipeline with SQL features, temporal validation and MLflow tracking (synthetic data)."
+Phase 1 unlocked this line (use it only after CI is green on the final phase 1 commit, see below):
+
+> Built a fraud-detection pipeline with SQL features, temporal validation and MLflow tracking (synthetic data).
+
+Say "synthetic data" every time. Do not add numbers such as PR-AUC 0.97 to a CV: they show that the model recovers patterns I wrote, not real fraud. Not claimable yet: serving, Docker, orchestration, monitoring, cloud, LLM assistant.
+
+Phase 1 gate (2026-12-03): all four items met, evidence in `docs/ROADMAP.md`. Reviewer follow-ups done: README results table, tests for `data_window`, `git_info`, `pick_learned_model` and test-split independence, notes on the validation-fitted threshold and on re-reading test. Reviewer items NOT done on purpose: the `.env.*` deny rule stays narrow (owner decision). Pending: push the 5 local commits and confirm CI green (last green run, 47121984804, is for `c7499a6`).
 
 ## Done
 - Validated the starter-kit scaffold: package installs, `pytest` (1 test), `ruff check` and `ruff format --check` pass locally (Python 3.14.1, pytest 9.2.0, ruff 0.17.6).
@@ -69,30 +75,26 @@ ruff format --check .
 - Result on test, read once: Platt chosen; ECE 0.0024 to 0.0009; Brier 0.0028 to 0.0024; calibrated cost threshold 0.073 (theory 1/11 = 0.091); cost 225 against 2960 if nothing is flagged.
 - Bug found by the new additivity test: SHAP did not add up (error about 22 log-odds) with native categorical splits. Fixed by reading categories as integer codes (validation PR-AUC 0.973 against 0.971). SHAP reasons printed before the fix were discarded. Block 4 numbers moved only in the third decimal (test 0.969 to 0.970); learn note 05 corrected.
 - Isotonic collapsed 155 scores into 6 values on a toy table and PR-AUC fell 0.997 to 0.957 (ties); covered by a test.
-- Tests: 88 pass locally (was 66). Learn note `docs/learn/06-mlflow-calibration-shap.md`; 4 questions in INTERVIEW_BANK; 3 decisions in DECISIONS.
+- Tests: 94 pass locally after the reviewer follow-ups (88 at the end of block 5, 66 at block 4). Learn note `docs/learn/06-mlflow-calibration-shap.md`; 4 questions in INTERVIEW_BANK; 3 decisions in DECISIONS.
 - Checked on validation (block 6): per pattern, caught share at the calibrated threshold 0.92 to 0.99; the top SHAP reasons match the patterns, except that the mule ring is caught mostly through amount and card totals, not `merchant_cards_*`. `amount` appears in every pattern (generator shortcut). Written in README. Confirmed green on GitHub (run 47121984804, 88 passed): 1 min 24 s in total, of which `pip install` with MLflow and SHAP took 45 s and pytest 16 s. Acceptable.
 
 ## Next step (resume here)
-**Phase 1, block 6: closing.** Give the block 5 lesson, check CI time after the push, optionally look at which patterns the SHAP reasons cover, run the `reviewer` subagent on the phase diff, then `/phase-gate`. The planned content below was block 5 and is done (kept for reference).
+**Phase 2: serving and containers.** First: owner runs `! git push` and checks that CI is green (5 local commits). Then present the plan for phase 2 (it touches many files), then build:
+- FastAPI `/health` and `/score` that returns the calibrated probability and the top 3 SHAP reasons, with Pydantic input checks and tests. The registered model `fraud-gradient-boosting` (use the latest version, which has a signature) is loaded with `mlflow.sklearn.load_model(..., skops_trusted_types=TRUSTED_TYPES)`; reasons come from `models/explain.py`.
+- Dockerfile and docker compose (api, postgres, mlflow) that work from a clean clone.
+- Known design question for the plan: the API needs the feature values of a transaction. Decide whether `/score` takes the raw transaction and computes window features in SQL, or takes the features directly (record in DECISIONS).
 
-Planned content (from `.claude/rules/ml.md`):
-- MLflow: log params, metrics, data window and git commit for every run; register the chosen model. Check the current MLflow version before pinning. Keep the tracking store local (a folder or SQLite) and out of git.
-- Calibration: check that predicted probabilities match real frequencies (reliability curve, Brier score). `class_weight="balanced"` pushes probabilities up, so expect miscalibration. Fit the calibrator on validation, never on test.
-- Explanations: SHAP (or feature importance) so the future API can return top reasons. Check that the top features make sense against `docs/FRAUD_PATTERNS.md`.
-- Optional check of the open observation above.
-
-Owner pending:
-1. (done 2026-12-03: pushed, CI green)
-2. Exercise (block 4): run `python -m fraudrisk.models.train`, then change `COST_FN` in `models/train.py` from 10 to 1 and run again. See how the chosen threshold and the cost change. Then undo it with `git checkout src/fraudrisk/models/train.py`.
-
-3. Exercise (block 5): run `python -m fraudrisk.models.experiment` twice, open `mlflow ui --backend-store-uri sqlite:///mlflow.db`, compare the two runs, and find the registered model `fraud-gradient-boosting` (two versions).
+Owner pending (exercises):
+1. Block 4: run `python -m fraudrisk.models.train`, change `COST_FN` from 10 to 1, run again, undo with `git checkout src/fraudrisk/models/train.py`.
+2. Block 5: run `python -m fraudrisk.models.experiment` twice and compare the runs in `mlflow ui --backend-store-uri sqlite:///mlflow.db` (done once on 2026-12-03).
+3. Block 3: run the pipeline twice and check that counts stay at 72,919.
 
 Rules that apply (owner decisions, see DECISIONS):
 - After EACH block, give the owner the easy lesson in Portuguese (numbered ideas, problem then solution, real examples, "para fixar" exercise, 30-second English answer). Memory: `feedback-lessons-per-phase`.
-- Do not propose cutting scope (mule ring, SHAP) when time is lost; extend the phase.
-- After each commit, check `git ls-files` for what was actually committed (a clean `git status` is not proof; see the gitignore incident above).
+- Do not propose cutting scope when time is lost; extend the phase.
+- After each commit, check `git ls-files` for what was actually committed.
 - Claude may load `.env` inside a command to run DB tests, and must never print its values (memory `feedback-load-env-for-tests`).
-- Phase 1 remaining blocks: 6 closing (lessons, `/phase-gate`).
+- Warnings in tool output are not noise until checked (a MLflow warning in block 5 was a real defect).
 
 Owner exercise from block 1 (done on 2026-12-02): ran the generator, confirmed same seed gives identical data, different seed changes it.
 
