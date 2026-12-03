@@ -137,7 +137,7 @@ Entry template:
 - Chosen: B. Checked on VALIDATION only: PR-AUC 0.973 (B) against 0.971 (A). Test PR-AUC moved from 0.969 to 0.970.
 - Why: an API must explain a transaction in milliseconds and the explanation must add up to the score. There are only 7 merchant categories and 9 countries, so little is lost.
 - Trade-off: the integer codes give the categories an arbitrary order; trees can still isolate any level with a few splits. With many levels (thousands of merchants) this would need target or hash encoding.
-- Honesty note: SHAP reasons printed before this fix were wrong and were thrown away. The additivity test (`tests/test_explain.py`) now guards this.
+- Honesty note: the test period was read again after this change (0.969 to 0.970), as it has been in every re-run of the pipeline. The choice itself was made on validation only; nothing was chosen by looking at test. SHAP reasons printed before this fix were wrong and were thrown away. The additivity test (`tests/test_explain.py`) now guards this.
 
 ## 2026-12-03: MLflow with a local SQLite store, tracked by commit; model files saved with skops
 - Options: A) file store in `mlruns/` / B) SQLite file `mlflow.db` / C) MLflow server in Docker now
@@ -151,4 +151,5 @@ Entry template:
 - Chosen: `choose_method` fits each method on the first half of validation and measures Brier on the second half (time order kept); the winner is refitted on all of validation. The cost threshold is then picked on the calibrated validation probabilities.
 - Result on synthetic data: Platt won. Test ECE 0.0024 to 0.0009, Brier 0.0028 to 0.0024. The bands in the middle have only 10 to 30 rows, so they are noisy.
 - Isotonic is a staircase: on small data it merged 155 distinct scores into 6 values and PR-AUC fell from 0.997 to 0.957 on a toy table (ties destroy ranking detail). A test documents this.
+- Known limit: the cost threshold is picked on the same validation rows that fit the calibrator, so it is a little optimistic. Test is untouched, so the reported test cost is honest.
 - Trade-off: Platt assumes a sigmoid shape. With real data and thousands of frauds isotonic could win; the code chooses by data, not by taste.

@@ -17,7 +17,26 @@ Phase 1 (data and model), in progress. What exists and runs today:
 - experiment tracking and a model registry in MLflow (params, metrics, data dates, git commit);
 - probability calibration (fitted on validation only) and SHAP explanations with the top reasons per transaction.
 
-On the synthetic data, gradient boosting reaches a PR-AUC of about 0.97 on the test period (rule 0.64, logistic regression 0.82; fraud rate 1.8 percent). Read this number with the limit above in mind: it mostly shows that the model recovers the patterns I generated. Not built yet: the API, orchestration, cloud deployment and the LLM assistant. The plan is in `docs/ROADMAP.md` and the current state is in `docs/PROGRESS.md`.
+## Results (synthetic data)
+
+Split by time: train 1 Jan to 19 Feb, validation 20 Feb to 11 Mar, test 12 Mar to 31 Mar (fraud rate 1.8 percent in validation and test; a blind model has PR-AUC equal to that rate). The model is chosen on validation. The test period is read once, with the threshold chosen on validation. Cost is in made-up relative units (a missed fraud costs 10, a false alarm costs 1); the last column is the cost of flagging nothing.
+
+| Model | PR-AUC validation | PR-AUC test | Recall at precision 0.8 (test) | Cost (test) | Cost if nothing flagged (test) |
+|---|---|---|---|---|---|
+| Hand-written rule | 0.684 | 0.635 | 0.483 | 1197 | 2960 |
+| Logistic regression | 0.879 | 0.818 | 0.679 | 696 | 2960 |
+| Gradient boosting | 0.973 | 0.970 | 0.953 | 225 | 2960 |
+
+Calibration (Platt, fitted on validation only), measured on test: Brier score 0.0028 to 0.0024 and expected calibration error 0.0024 to 0.0009. The ranking, and so the PR-AUC, does not change.
+
+How to read this:
+- **These numbers do not transfer to real fraud.** I wrote the fraud patterns myself, so the model mostly shows that it recovers them. The hand-written rule also knows how the generator works, so it is a stronger baseline than one written blind.
+- The cost figures depend on the assumed 10 to 1 ratio, not on real money.
+- On validation, the SHAP reasons point at the expected signals per pattern: for example small amounts plus many transactions on the same device and card in an hour for card testing, and country plus amount against the card's average for unusual geography. The amount feature appears in every pattern, which shows a shortcut of the generator (the patterns have different amount ranges).
+- The mule ring is caught (93 percent on validation) but mostly through amount and card totals; the merchant-level count of different cards, which I built for it, is not among its top reasons.
+- Train has a lower fraud rate (1.3 percent) than validation and test, and the weekly rate varies from 0.6 to 2.7 percent. I documented it and did not investigate the cause.
+
+Not built yet: the API, orchestration, cloud deployment and the LLM assistant. The plan is in `docs/ROADMAP.md` and the current state is in `docs/PROGRESS.md`.
 
 ## Run
 
