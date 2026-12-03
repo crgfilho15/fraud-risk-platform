@@ -70,7 +70,7 @@ ruff format --check .
 - Bug found by the new additivity test: SHAP did not add up (error about 22 log-odds) with native categorical splits. Fixed by reading categories as integer codes (validation PR-AUC 0.973 against 0.971). SHAP reasons printed before the fix were discarded. Block 4 numbers moved only in the third decimal (test 0.969 to 0.970); learn note 05 corrected.
 - Isotonic collapsed 155 scores into 6 values on a toy table and PR-AUC fell 0.997 to 0.957 (ties); covered by a test.
 - Tests: 88 pass locally (was 66). Learn note `docs/learn/06-mlflow-calibration-shap.md`; 4 questions in INTERVIEW_BANK; 3 decisions in DECISIONS.
-- Not yet checked: that mule ring and geo patterns show up in the reasons (examples shown are the 5 riskiest rows only). CI time with mlflow and shap installed: check on the next push.
+- Not yet checked: that mule ring and geo patterns show up in the reasons (examples shown are the 5 riskiest rows only). Confirmed green on GitHub (run 47121984804, 88 passed): 1 min 24 s in total, of which `pip install` with MLflow and SHAP took 45 s and pytest 16 s. Acceptable.
 
 ## Next step (resume here)
 **Phase 1, block 6: closing.** Give the block 5 lesson, check CI time after the push, optionally look at which patterns the SHAP reasons cover, run the `reviewer` subagent on the phase diff, then `/phase-gate`. The planned content below was block 5 and is done (kept for reference).
