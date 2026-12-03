@@ -85,3 +85,24 @@ Entry template:
 - Chosen: keep `Read(./.env)`, `Read(./.env.local)` and `Read(./.env.production)` denied; drop the wildcard.
 - Why: deny rules have no exceptions, so a wildcard cannot protect `.env` variants and allow `.env.example` at once.
 - Trade-off: a secrets file with another name (for example `.env.staging`) is not protected by this rule. Add it to the list if one is created.
+
+## 2026-12-03: Features are a table rebuilt in full, not a view and not incremental
+- Context: `features.transaction_features` needs window functions over 1 h, 24 h and 7 d.
+- Options: A) view / B) table rebuilt in full (TRUNCATE + INSERT in one transaction) / C) incremental insert of new rows
+- Chosen: B.
+- Why: training reads the table many times and a view would recompute the windows on each read. Incremental (C) is only correct if new rows are always newer than all existing ones; a late-arriving row would leave other rows' features stale. The full rebuild takes about 4 s for 73 thousand rows.
+- Trade-off: cost grows with data size. For millions of rows, partition by day and rebuild only affected days.
+
+## 2026-12-03: Windows use EXCLUDE GROUP so only strictly earlier rows count
+- Context: a feature must be computable at scoring time, when only the past is known.
+- Options: A) window ends at `1 microsecond PRECEDING` / B) `CURRENT ROW EXCLUDE GROUP`
+- Chosen: B.
+- Why: `EXCLUDE GROUP` removes the current row and every row with the same timestamp, so ties cannot leak into each other. It is also easier to read. Distinct cards per merchant cannot use `count(DISTINCT)` in a window, so a `LATERAL` subquery with `s.timestamp < t.timestamp` does it.
+- Trade-off: two transactions at the exact same second do not see each other. Safe and slightly conservative.
+
+## 2026-12-03: DB tests run in a separate database (supersedes "tests use the dev database")
+- Context: tests TRUNCATE tables. Running `pytest` on the development database erased the loaded data, and a test left 36 rows in `staging` and `features`.
+- Options: A) clean up after each test / B) separate database `<POSTGRES_DB>_test` created by `tests/conftest.py`
+- Chosen: B.
+- Why: with A, a crash between the test and its cleanup still pollutes the dev data. With B the dev database is never touched. Verified: row counts (72,919 / 72,919 / 72,919) are identical before and after `pytest`.
+- Trade-off: the DB user needs the CREATEDB right. True for the local container and for the CI service.

@@ -16,5 +16,10 @@ Best questions from each learn note, with a short English answer. Updated by Cla
 - **How do you test code that needs a database?** I use a real Postgres: Docker locally, a service container in CI. I do not mock it, because a mock would not catch SQL errors.
 - **What would break in production?** Two loaders at the same time, very large files (I would use `COPY`), and migrations that cannot be re-run (I would add a history table).
 
+## 04. SQL features and no-leakage test
+- **How do you prove a feature has no future leakage?** Change or delete the future rows, rebuild, and check that the features of past rows are identical. I also injected leaks on purpose to check that the test can fail.
+- **How is a window function different from GROUP BY?** It computes a value per row over related rows and keeps every row. GROUP BY collapses rows into one.
+- **How do you catch a mule ring with features?** Count distinct cards per merchant in a short window. Each card looks normal alone; the merchant does not.
+
 ## Weak spots
 (filled by /interview-drill)
