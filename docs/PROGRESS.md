@@ -1,6 +1,6 @@
 # Progress
 
-Last session: 2026-12-02
+Last session: 2026-12-03
 Current phase: 1 (phase 0 closed 2026-12-02 by `/phase-gate`; reviewer found no blocking issues)
 
 ## CV and LinkedIn line unlocked
@@ -24,7 +24,7 @@ ruff format --check .
 ```
 
 - Public repo: https://github.com/crgfilho15/fraud-risk-platform (pushed by the owner). CI green on the last pushed commit (run 46914879250). `START_HERE.md` removed.
-- Tests: 15 pass (`python -m pytest`).
+- Tests: 20 pass with the database up (17 plus 3 skipped without it).
 
 ## Phase 1, block 1 (2026-12-02): synthetic data generator, done
 - `src/fraudrisk/data/generator.py` and `patterns.py`: seeded generator, 4 fraud patterns (card testing, account takeover, mule ring, unusual geo/amount). Default run: 72,919 rows, 1.53% fraud.
@@ -34,16 +34,27 @@ ruff format --check .
 - Minimum Python raised to 3.12 (numpy 2.5 needs it); CI follows. See DECISIONS.
 - Run: `python -c "from fraudrisk.data.generator import generate; print(generate().head())"`
 
-## Next step (resume here)
-**Phase 1, block 2: Postgres and ingestion.** The plan for block 2 has NOT been presented yet. Start by presenting it (it touches more than 2 files), then build.
+## Phase 1, block 2 (2026-12-03): Postgres and ingestion, done locally
+- `docker-compose.yml` (`postgres:18`, healthcheck), `sql/migrations/001_schemas.sql` and `002_raw_transactions.sql`.
+- `src/fraudrisk/config.py` (env vars in one place) and `src/fraudrisk/data/load.py` (`apply_migrations`, idempotent `load_transactions`).
+- `tests/test_load.py`: 5 tests. With the database up: 20 tests pass, 0 skipped. Without it: 17 pass, 3 skipped.
+- CI got a `services: postgres` block. NOT yet confirmed on GitHub: the owner must push and check the run.
+- Decisions in DECISIONS (Postgres 18 and psycopg 3, loader applies migrations, `.env.*` deny rule narrowed). Learn note `docs/learn/03-postgres-ingestion.md`; 3 questions in INTERVIEW_BANK.
+- Not yet run by hand: `python -m fraudrisk.data.load` on the full default dataset (72,919 rows). Tests only load a small one. This is the owner exercise below.
+- Run (bash): `docker compose up -d postgres`, then `set -a; . ./.env; set +a; python -m pytest`.
 
-Planned content:
-- `docker-compose.yml` with Postgres only (values from `.env`; `.env.example` has `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `ANTHROPIC_API_KEY`).
-- `sql/migrations/001_schemas.sql`: schemas `raw`, `staging`, `features`.
-- `src/fraudrisk/config.py`: first config module (env vars read in one place).
-- `src/fraudrisk/data/load.py`: idempotent loader (`ON CONFLICT DO NOTHING`; running twice must not duplicate rows). Use `psycopg` with plain SQL. Check current versions before pinning.
-- DB tests, and a `services: postgres` block in `.github/workflows/ci.yml`.
-- Owner needs Docker Desktop open (Docker 29.7.2 and WSL2 Ubuntu are installed and work).
+## Next step (resume here)
+**Phase 1, block 3: SQL features and the no-leakage test.** Present the plan first (it touches more than 2 files), then build.
+
+Planned content (from `.claude/rules/data-sql.md`):
+- `staging` layer: typed and cleaned view or table built from `raw.transactions`, plus data-quality checks (nulls, duplicates, ranges) that fail loudly.
+- `features` layer with window functions over time: counts and sums over the last 1 h, 24 h and 7 d per card, device and merchant (the merchant features are what catch the mule ring).
+- Every feature uses only past rows. Write a test that proves no future leakage (for example, change a future row and check that earlier features do not change).
+- A new migration file `003_...sql`; run it through `apply_migrations`.
+
+Owner pending:
+1. `git push`, then confirm CI is green with the Postgres service (first run of DB tests on GitHub).
+2. Exercise: `docker compose up -d postgres`, load the variables, run `python -m fraudrisk.data.load` twice, and check `docker compose exec postgres psql -U <user> -d <db> -c "select count(*) from raw.transactions"`. Expect the same count both times.
 
 Rules that apply (owner decisions, see DECISIONS):
 - After EACH block, give the owner the easy lesson in Portuguese (numbered ideas, problem then solution, real examples, "para fixar" exercise, 30-second English answer). Memory: `feedback-lessons-per-phase`.

@@ -11,5 +11,10 @@ Best questions from each learn note, with a short English answer. Updated by Cla
 - **What is the main limit of this data?** I invented the patterns, so a model can learn my own rules. Scores do not transfer to real fraud.
 - **In the mule ring pattern, each card looks normal. How can a model catch it?** With merchant-level features, such as how many different cards paid this merchant in the last days.
 
+## 03. Postgres and idempotent ingestion
+- **What does idempotent mean, and how did you get it?** Running it twice gives the same result as once. Primary key on `transaction_id` plus `ON CONFLICT DO NOTHING`.
+- **How do you test code that needs a database?** I use a real Postgres: Docker locally, a service container in CI. I do not mock it, because a mock would not catch SQL errors.
+- **What would break in production?** Two loaders at the same time, very large files (I would use `COPY`), and migrations that cannot be re-run (I would add a history table).
+
 ## Weak spots
 (filled by /interview-drill)
