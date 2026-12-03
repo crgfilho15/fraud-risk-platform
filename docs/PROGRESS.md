@@ -62,7 +62,7 @@ ruff format --check .
 - README updated with what exists and the caveat.
 - Decisions in DECISIONS (three-way split, whitelist and no tuning, cost 10 to 1 as an assumption, HistGradientBoosting instead of XGBoost). Learn note `docs/learn/05-baselines-and-gradient-boosting.md`; 3 questions in INTERVIEW_BANK.
 - Open observation: the weekly fraud rate varies from 0.6 to 2.7 percent (bursts), and the train part has 1.30 percent against 1.81 for validation and test. Cause not investigated.
-- NOT yet confirmed on GitHub: CI for the block 4 commits (the owner pushes).
+- Confirmed green on GitHub (run 47098159885, 66 passed, 0 skipped; scikit-learn installs fine in CI).
 
 ## Next step (resume here)
 **Phase 1, block 5: MLflow, calibration and SHAP.** Present the plan first (it touches more than 2 files), then build.
@@ -74,7 +74,7 @@ Planned content (from `.claude/rules/ml.md`):
 - Optional check of the open observation above.
 
 Owner pending:
-1. `git push` the block 4 commits and confirm CI is green (scikit-learn is a new dependency in CI).
+1. (done 2026-12-03: pushed, CI green)
 2. Exercise: run `python -m fraudrisk.models.train`, then change `COST_FN` in `models/train.py` from 10 to 1 and run again. See how the chosen threshold and the cost change. Then undo it with `git checkout src/fraudrisk/models/train.py`.
 
 Rules that apply (owner decisions, see DECISIONS):
