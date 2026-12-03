@@ -10,7 +10,7 @@ Phase 1 unlocked this line (use it only after CI is green on the final phase 1 c
 
 Say "synthetic data" every time. Do not add numbers such as PR-AUC 0.97 to a CV: they show that the model recovers patterns I wrote, not real fraud. Not claimable yet: serving, Docker, orchestration, monitoring, cloud, LLM assistant.
 
-Phase 1 gate (2026-12-03): all four items met, evidence in `docs/ROADMAP.md`. Reviewer follow-ups done: README results table, tests for `data_window`, `git_info`, `pick_learned_model` and test-split independence, notes on the validation-fitted threshold and on re-reading test. Reviewer items NOT done on purpose: the `.env.*` deny rule stays narrow (owner decision). Pending: push the 5 local commits and confirm CI green (last green run, 47121984804, is for `c7499a6`).
+Phase 1 gate (2026-12-03): all four items met, evidence in `docs/ROADMAP.md`. Reviewer follow-ups done: README results table, tests for `data_window`, `git_info`, `pick_learned_model` and test-split independence, notes on the validation-fitted threshold and on re-reading test. Reviewer items NOT done on purpose: the `.env.*` deny rule stays narrow (owner decision). CI confirmed green on the final phase 1 commit `274868f` (94 passed), so the CV line above can be used.
 
 ## Done
 - Validated the starter-kit scaffold: package installs, `pytest` (1 test), `ruff check` and `ruff format --check` pass locally (Python 3.14.1, pytest 9.2.0, ruff 0.17.6).
@@ -79,7 +79,7 @@ ruff format --check .
 - Checked on validation (block 6): per pattern, caught share at the calibrated threshold 0.92 to 0.99; the top SHAP reasons match the patterns, except that the mule ring is caught mostly through amount and card totals, not `merchant_cards_*`. `amount` appears in every pattern (generator shortcut). Written in README. Confirmed green on GitHub (run 47121984804, 88 passed): 1 min 24 s in total, of which `pip install` with MLflow and SHAP took 45 s and pytest 16 s. Acceptable.
 
 ## Next step (resume here)
-**Phase 2: serving and containers.** First: owner runs `! git push` and checks that CI is green (5 local commits). Then present the plan for phase 2 (it touches many files), then build:
+**Phase 2: serving and containers.** The owner chose to stop on 2026-12-03 and start phase 2 in a later session. Present the plan for phase 2 (it touches many files), then build:
 - FastAPI `/health` and `/score` that returns the calibrated probability and the top 3 SHAP reasons, with Pydantic input checks and tests. The registered model `fraud-gradient-boosting` (use the latest version, which has a signature) is loaded with `mlflow.sklearn.load_model(..., skops_trusted_types=TRUSTED_TYPES)`; reasons come from `models/explain.py`.
 - Dockerfile and docker compose (api, postgres, mlflow) that work from a clean clone.
 - Known design question for the plan: the API needs the feature values of a transaction. Decide whether `/score` takes the raw transaction and computes window features in SQL, or takes the features directly (record in DECISIONS).
