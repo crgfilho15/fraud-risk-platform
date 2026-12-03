@@ -51,7 +51,7 @@ ruff format --check .
 - The no-leakage test was checked by injecting 4 leaks on purpose. The first version missed them (sparse data; `alter` moved rows out of the merchant partition), so it was rebuilt with dense data and a new-card-per-row case. See learn note 04.
 - Incident: tests ran on the dev database, TRUNCATEd it and left 36 extra rows in staging and features (72,955 instead of 72,919). Fixed: `tests/conftest.py` makes a separate `<db>_test` database. Dev counts are now identical before and after `pytest`.
 - Decisions in DECISIONS (features as a full-rebuild table, `EXCLUDE GROUP`, separate test database). Learn note `docs/learn/04-sql-features-no-leakage.md`; 3 questions in INTERVIEW_BANK.
-- NOT yet confirmed on GitHub: CI for these commits (the owner pushes). The `conftest.py` needs CREATEDB; the CI service user is the container superuser, so it should work.
+- Confirmed green on GitHub (run 47095072888, 37 passed, 0 skipped): the separate test database is created fine by the CI service user.
 - Run (bash): `docker compose up -d postgres`, then `set -a; . ./.env; set +a; python -m fraudrisk.pipeline; python -m pytest`.
 
 ## Next step (resume here)
@@ -65,7 +65,7 @@ Planned content:
 - Features must not include `is_fraud`, `transaction_id` or `timestamp` as inputs.
 
 Owner pending:
-1. `git push` the block 3 commits and confirm CI is green.
+1. (done 2026-12-03: pushed, CI green)
 2. Exercise: run `python -m fraudrisk.pipeline` twice, then `python -m pytest`, and check that the row counts in `raw`, `staging` and `features` stay 72,919 each time.
 
 Rules that apply (owner decisions, see DECISIONS):
