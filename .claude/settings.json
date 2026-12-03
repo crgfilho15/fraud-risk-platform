@@ -15,7 +15,8 @@
     ],
     "deny": [
       "Read(./.env)",
-      "Read(./.env.*)",
+      "Read(./.env.local)",
+      "Read(./.env.production)",
       "Bash(git push *)",
       "Bash(terraform apply *)",
       "Bash(terraform destroy *)",
