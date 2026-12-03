@@ -132,6 +132,10 @@ class CalibratedScorer:
         self.model = model
         self.calibrator = calibrator
 
+    def predict(self, X) -> np.ndarray:
+        """Calibrated fraud probability per row. MLflow needs `predict` to load the model."""
+        return self.predict_proba(X)[:, 1]
+
     def predict_proba(self, X) -> np.ndarray:
         p = self.calibrator(self.model.predict_proba(X)[:, 1])
         return np.column_stack([1 - p, p])

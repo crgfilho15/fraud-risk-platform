@@ -1,5 +1,6 @@
 """End-to-end experiment on made-up data, with MLflow writing to a temporary folder."""
 
+import mlflow
 import numpy as np
 import pytest
 from mlflow import MlflowClient
@@ -53,6 +54,7 @@ def test_run_is_logged_with_params_metrics_tags_and_model(experiment, tmp_path, 
     uri = f"sqlite:///{(tmp_path / 'mlflow.db').as_posix()}"
     monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
     monkeypatch.chdir(tmp_path)  # artifacts go to the temporary folder, not the repo
+    mlflow.set_tracking_uri(uri)
     run_id = log_experiment(experiment)
     client = MlflowClient(uri)
     run = client.get_run(run_id)
@@ -72,6 +74,11 @@ def test_run_is_logged_with_params_metrics_tags_and_model(experiment, tmp_path, 
     assert "git_commit" in run.data.tags and run.data.tags["data"] == "synthetic"
     versions = client.search_model_versions(f"name='{REGISTERED_MODEL}'")
     assert len(versions) == 1
+    # the model must be loadable in the generic MLflow format, with a signature (the API needs it)
+    info = client.get_model_version(REGISTERED_MODEL, versions[0].version)
+    logged = mlflow.models.get_model_info(f"models:/{REGISTERED_MODEL}/{info.version}")
+    assert "python_function" in logged.flavors
+    assert logged.signature is not None
     artifacts = {a.path for a in client.list_artifacts(run_id)}
     assert {"reliability.png", "shap_importance.csv", "example_reasons.json"} <= artifacts
 
