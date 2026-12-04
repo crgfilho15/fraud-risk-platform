@@ -1,5 +1,7 @@
 """API tests. They use a tiny model trained on made-up data, so no MLflow and no database."""
 
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 from model_data import make_df
@@ -103,3 +105,15 @@ def test_invalid_input_gets_422(client, bad):
 def test_missing_field_gets_422(client):
     body = {k: v for k, v in NORMAL.items() if k != "amount"}
     assert client.post("/score", json=body).status_code == 422
+
+
+def test_latency_sanity(client):
+    # Not a benchmark: a generous bound that catches a disaster (e.g. the model being reloaded
+    # or SHAP being rebuilt on every request). Normal answers take a few tens of milliseconds.
+    client.post("/score", json=FRAUD)  # warm-up
+    times = []
+    for _ in range(20):
+        start = time.perf_counter()
+        assert client.post("/score", json=FRAUD).status_code == 200
+        times.append(time.perf_counter() - start)
+    assert sorted(times)[len(times) // 2] < 0.5  # median under 500 ms

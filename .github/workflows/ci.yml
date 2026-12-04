@@ -35,3 +35,23 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: python -m pytest
+
+  # Builds the image and runs the whole stack like a user would, then calls the API.
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: docker compose up -d --build
+      - name: Wait for the api, then score one transaction
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf localhost:8000/health && break
+            sleep 5
+          done
+          curl -sf localhost:8000/health
+          curl -sf -X POST localhost:8000/score -H "Content-Type: application/json" -d '{"amount":950,"card_cnt_1h":9,"card_cnt_24h":9,"card_cnt_7d":9,"card_sum_1h":120,"card_sum_24h":120,"card_sum_7d":120,"device_cnt_1h":1,"device_cnt_24h":1,"device_cnt_7d":1,"merchant_cnt_24h":2,"merchant_cnt_7d":2,"merchant_cards_24h":2,"merchant_cards_7d":2,"amount_vs_card_avg_7d":8.0,"merchant_category":"electronics","country":"US"}' | tee score.json
+          grep -q '"flagged":true' score.json
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs --tail 80
