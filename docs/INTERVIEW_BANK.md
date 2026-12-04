@@ -32,5 +32,10 @@ Best questions from each learn note, with a short English answer. Updated by Cla
 - **How do you know a SHAP explanation is right?** Base value plus contributions must equal the model output. My test failed with native categorical splits (error of 22 log-odds), so I changed how the model reads categories.
 - **Does calibration change PR-AUC?** Platt does not. Isotonic can create ties and lower it: 0.997 to 0.957 on small data.
 
+## 07. API and Docker stack
+- **Why does the API load the model once at startup?** Loading takes seconds and the model does not change per request. A FastAPI `lifespan` handler loads it into `app.state`.
+- **What is training-serving skew?** Features computed differently in training and in production, so the model sees data it was not trained for. I avoid it by documenting that `/score` takes features from one shared definition, and I test that the schema equals the model's feature list.
+- **Why not pickle?** Loading a pickle can run any code. MLflow reads the trusted types from the model file itself, so I load with skops and an allow-list written in my own code.
+
 ## Weak spots
 (filled by /interview-drill)

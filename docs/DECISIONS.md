@@ -153,3 +153,29 @@ Entry template:
 - Isotonic is a staircase: on small data it merged 155 distinct scores into 6 values and PR-AUC fell from 0.997 to 0.957 on a toy table (ties destroy ranking detail). A test documents this.
 - Known limit: the cost threshold is picked on the same validation rows that fit the calibrator, so it is a little optimistic. Test is untouched, so the reported test cost is honest.
 - Trade-off: Platt assumes a sigmoid shape. With real data and thousands of frauds isotonic could win; the code chooses by data, not by taste.
+
+## 2026-12-04: Phase order kept (Airflow and AWS before the LLM assistant)
+- Context: another AI suggested moving phase 5 (LLM and RAG) right after phase 2 because LLM skills are in demand.
+- Options: A) keep the order / B) move phase 5 up / C) build only a minimal tool-calling slice after phase 2.
+- Chosen: A. The assistant calls the API and the database, so it is better on top of a solid, monitored and deployed service. The target roles (fintech ML, data and backend engineer) also ask for orchestration, drift monitoring and deployment, which are the owner's real gaps. The riskiest phase (an evaluation set of 40 to 60 cases) stays last, where a delay costs least.
+- Revisit if: the owner starts applying before March. Then option C (a minimal slice) is the way, not a full reorder.
+
+## 2026-12-04: `/score` takes the features already computed, not the raw transaction
+- Options: A) features in the request / B) raw transaction, the API computes the window features in SQL / C) the API reads precomputed features by `transaction_id`.
+- Chosen: A. B would need the full card, device and merchant history in the database at request time and tie the API to Postgres. C needs a feature store.
+- Trade-off and honesty: in production the features must come from one shared place (a feature store or the same SQL as training), or training and serving drift apart (training-serving skew). The API trusts the caller. `tests/test_api.py` checks that the request schema and the model's `FEATURES` list are identical.
+- Unknown categories (a country or category not in the generator lists) get 422, not a silent guess. The model would treat them as missing, which hides a data problem.
+
+## 2026-12-04: The model is loaded with skops and OUR list of trusted types, not `mlflow.sklearn.load_model`
+- Context: in MLflow 3.18 `load_model` has no `skops_trusted_types` argument (an earlier note in PROGRESS was wrong). It reads the trusted types from the model's own MLmodel file, and refuses to load unless `MLFLOW_ALLOW_MODEL_CODE_EXECUTION` is set. A forged model could list dangerous types itself.
+- Options: A) set the env flag and use `load_model` / B) download the artifact and call `skops.io.load(path, trusted=TRUSTED_TYPES)`.
+- Chosen: B (`api/service.py`). The allow-list is a constant in our code, so skops refuses any type outside it, and no global "allow code execution" switch is needed.
+- Limit: the list still contains scikit-learn internals (see the comment in `tracking.py`). Only load files this project wrote.
+
+## 2026-12-04: Docker stack design (one image, MLflow server with SQLite volume, one-shot trainer)
+- One image for api, mlflow and trainer (same code and pins, different command). `requirements.lock` is built with pip-compile inside `python:3.12-slim` (`make lock`), so it matches the image, not the Windows machine. Runtime dependencies only.
+- MLflow backend: SQLite file in a volume, with `--serve-artifacts` (clients upload model files over HTTP). Alternative: Postgres backend, better for several writers; not needed for one writer.
+- `trainer` runs pipeline and experiment once per `up` and registers one more model version; the api loads the latest at startup. Alternative: train only if no model exists. Skipped for simplicity; the cost is version churn.
+- Editable install (`pip install -e .`) in the image because the code finds `sql/` relative to its own file.
+- Single stage, 1.33 GB: almost all of it is mlflow, shap and scikit-learn wheels, so multi-stage would remove little. Non-root user `app`, no secrets in the image (`.env` is in `.dockerignore`; compose passes variables at run time).
+- Known limit: no `git` in the image, so MLflow runs made by the trainer have `git_commit=unknown`. A build argument with the commit would fix it.
