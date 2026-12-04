@@ -42,10 +42,16 @@ MODEL_PARAMS = ("class_weight", "learning_rate", "max_iter", "max_leaf_nodes", "
 
 
 def git_info() -> dict[str, str]:
-    """Current commit and whether the working tree has uncommitted changes."""
+    """Current commit and whether the working tree has uncommitted changes.
+
+    Without git (or outside a repository) the commit is "unknown" and the tree counts as clean.
+    """
 
     def git(*args: str) -> str:
-        out = subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+        try:
+            out = subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+        except FileNotFoundError:  # no git binary, e.g. in the slim Docker image
+            return ""
         return out.stdout.strip() if out.returncode == 0 else ""
 
     return {

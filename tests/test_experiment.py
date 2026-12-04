@@ -91,6 +91,14 @@ def test_git_info_has_the_expected_keys():
     assert set(info) == {"git_commit", "git_dirty"}
 
 
+def test_git_info_survives_a_machine_without_git(monkeypatch):
+    def no_git(cmd, **kwargs):
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr(subprocess, "run", no_git)
+    assert git_info() == {"git_commit": "unknown", "git_dirty": "False"}
+
+
 def test_method_threshold_and_calibrator_ignore_the_test_split(experiment):
     result, name = experiment["result"], experiment["model_name"]
     y_v = result["splits"]["validation"]["is_fraud"].to_numpy()

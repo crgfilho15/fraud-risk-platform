@@ -1,3 +1,18 @@
+# Whole stack from a clean clone:  cp .env.example .env  &&  docker compose up --build
+#
+#   postgres -> mlflow -> trainer (runs once, registers the model) -> api (http://localhost:8000)
+#
+# Inside the compose network, services reach each other by service name (postgres, mlflow).
+x-app: &app
+  build: .
+  image: fraud-risk-platform:local
+  environment: &app-env
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    POSTGRES_DB: ${POSTGRES_DB}
+    POSTGRES_HOST: postgres
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+
 services:
   postgres:
     image: postgres:18
@@ -16,5 +31,51 @@ services:
       timeout: 3s
       retries: 10
 
+  mlflow:
+    <<: *app
+    # Runs (SQLite file) and model files live in a volume, so they survive `docker compose down`.
+    # --serve-artifacts: clients send model files over HTTP, so they need no shared disk.
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+      --serve-artifacts
+      --allowed-hosts "mlflow:5000,localhost:5000"
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflowdata:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Job, not a server: builds data and features, trains, and registers the model in MLflow.
+  # Every `up` registers one more model version (the api always loads the latest).
+  trainer:
+    <<: *app
+    command: sh -c "python -m fraudrisk.pipeline && python -m fraudrisk.models.experiment"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *app
+    ports:
+      - "8000:8000"
+    depends_on:
+      trainer:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
 volumes:
   pgdata:
+  mlflowdata:
