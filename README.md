@@ -83,6 +83,8 @@ curl localhost:8000/health
 curl -X POST localhost:8000/score -H "Content-Type: application/json" -d '{"amount":950,"card_cnt_1h":9,"card_cnt_24h":9,"card_cnt_7d":9,"card_sum_1h":120,"card_sum_24h":120,"card_sum_7d":120,"device_cnt_1h":1,"device_cnt_24h":1,"device_cnt_7d":1,"merchant_cnt_24h":2,"merchant_cnt_7d":2,"merchant_cards_24h":2,"merchant_cards_7d":2,"amount_vs_card_avg_7d":8.0,"merchant_category":"electronics","country":"US"}'
 ```
 
+The ports are open on `127.0.0.1` only. MLflow has no login and the password in `.env.example` is a placeholder: change it before exposing anything.
+
 API docs are at `http://localhost:8000/docs` and the MLflow UI at `http://localhost:5000`.
 
 Limits of the service, on purpose: `/score` takes features already computed (in production they would come from a feature store or the same SQL as training, see `docs/DECISIONS.md`), and the model is trained on synthetic data.

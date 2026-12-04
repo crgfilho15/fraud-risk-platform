@@ -86,13 +86,16 @@ def load_registered_model() -> ScoringService:
     mlflow.set_tracking_uri(mlflow_tracking_uri())
     client = MlflowClient()
     name = model_name()
-    versions = client.search_model_versions(f"name='{name}'")
+    # Newest first, one result: the search is paginated, so max() over a page could miss it.
+    versions = client.search_model_versions(
+        f"name='{name}'", order_by=["version_number DESC"], max_results=1
+    )
     if not versions:
         raise RuntimeError(
             f"No registered model '{name}' in {mlflow_tracking_uri()}. "
             "Run `python -m fraudrisk.models.experiment` first."
         )
-    latest = max(versions, key=lambda v: int(v.version))
+    latest = versions[0]
     scorer = _load_skops_model(f"models:/{name}/{latest.version}")
     threshold = client.get_run(latest.run_id).data.metrics["calibrated_threshold"]
     return ScoringService.from_scorer(scorer, threshold, name, str(latest.version))

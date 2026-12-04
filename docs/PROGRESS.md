@@ -81,12 +81,12 @@ ruff format --check .
 ## Phase 2, block 1 (2026-12-04): API and Docker stack, done, CI green (run 47323843909: `test` and `stack`)
 - `src/fraudrisk/api/`: `schemas.py` (Pydantic contract), `service.py` (scoring + SHAP reasons, model loading), `main.py` (`GET /health`, `POST /score`, `create_app(loader)` factory). `/score` takes features already computed (decision in DECISIONS).
 - Model loaded with `skops.io.load(..., trusted=TRUSTED_TYPES)` after `mlflow.artifacts.download_artifacts`. CORRECTION: the earlier note that `mlflow.sklearn.load_model` accepts `skops_trusted_types` was wrong for MLflow 3.18 (only `log_model` does).
-- `tests/test_api.py`: 12 tests (schema equals FEATURES, 422 cases, fraud above normal, null ratio, latency about 35 ms per call). Total: 107 pass with the database up.
+- `tests/test_api.py`: 12 tests (schema equals FEATURES, 422 cases, fraud above normal, null ratio, latency about 35 ms per call). Total: 111 pass with the database up after the reviewer fixes.
 - Real model through the API: 188 of 200 test-period frauds flagged and 0 of 200 normal rows flagged (synthetic data, threshold 0.073).
 - `Dockerfile` (slim, non-root, editable install, 1.33 GB), `docker-compose.yml` (postgres, mlflow server with SQLite volume, one-shot `trainer`, api), `requirements.lock` (pip-compile in Linux, `make lock`), `.dockerignore`, `make up` and `make down`.
-- Tested from a CLEAN CLONE (fresh folder, only `.env.example` copied, empty volumes): all four services OK in about 4 min, `/health` and `/score` answer. That test found a broken Dockerfile line (a literal `
-` from `sed`), fixed. Bug found and fixed: `git_info()` crashed without the `git` binary (test added).
+- Tested from a CLEAN CLONE (fresh folder, only `.env.example` copied, empty volumes): all four services OK in about 4 min, `/health` and `/score` answer. That test found a broken Dockerfile line (a literal backslash-n typed by `sed`), fixed. Bug found and fixed: `git_info()` crashed without the `git` binary (test added).
 - CI got a `stack` job (build, `up`, call `/health` and `/score`). Confirmed green on GitHub (run 47323843909, 2 min 45 s): the stack also starts from a clean runner.
+- Reviewer (2026-12-04) found no blockers. Fixed: ports now bound to 127.0.0.1, `HEALTHCHECK` in the Dockerfile, latest model version read with `order_by` and `max_results=1`, 4 new tests (skops round trip with `TRUSTED_TYPES`, type outside the list refused, empty registry, `_json_safe` with NaN). Noted, not changed: `MODEL_NAME` goes into a filter string (only the operator sets it); no concurrency test (see DECISIONS).
 - Decisions in DECISIONS (phase order kept, features in the request, skops loading, Docker design). Learn note `docs/learn/07-api-docker-stack.md`; 3 questions in INTERVIEW_BANK. README updated (what runs, how to run the stack).
 - Run: `cp .env.example .env && docker compose up --build`, then `curl localhost:8000/health`.
 

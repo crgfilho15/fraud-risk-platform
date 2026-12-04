@@ -179,3 +179,5 @@ Entry template:
 - Editable install (`pip install -e .`) in the image because the code finds `sql/` relative to its own file.
 - Single stage, 1.33 GB: almost all of it is mlflow, shap and scikit-learn wheels, so multi-stage would remove little. Non-root user `app`, no secrets in the image (`.env` is in `.dockerignore`; compose passes variables at run time).
 - Known limit: no `git` in the image, so MLflow runs made by the trainer have `git_commit=unknown`. A build argument with the commit would fix it.
+- Concurrency: `/score` is a normal `def`, so FastAPI runs it in a thread pool and all requests share one model and one SHAP explainer. Prediction only reads them, so it should be safe, but no test sends parallel requests. Check this before any load test or before running several workers.
+- Network: compose publishes ports on 127.0.0.1 only. MLflow has no login and `.env.example` has a placeholder password; change it before exposing anything beyond the owner's machine.

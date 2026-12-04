@@ -2,16 +2,21 @@
 
 import time
 
+import numpy as np
 import pytest
+import skops.io
 from fastapi.testclient import TestClient
+from mlflow import MlflowClient
 from model_data import make_df
+from skops.io.exceptions import UntrustedTypesFoundException
 
 from fraudrisk.api.main import create_app
 from fraudrisk.api.schemas import TransactionFeatures
-from fraudrisk.api.service import ScoringService
+from fraudrisk.api.service import ScoringService, _json_safe, load_registered_model
 from fraudrisk.models.calibration import CalibratedScorer, fit_calibrator
 from fraudrisk.models.dataset import FEATURES, LABEL
 from fraudrisk.models.estimators import gradient_boosting
+from fraudrisk.models.tracking import TRUSTED_TYPES
 
 THRESHOLD = 0.2
 
@@ -117,3 +122,42 @@ def test_latency_sanity(client):
         assert client.post("/score", json=FRAUD).status_code == 200
         times.append(time.perf_counter() - start)
     assert sorted(times)[len(times) // 2] < 0.5  # median under 500 ms
+
+
+# --- model loading and helpers (the parts the HTTP tests do not reach) ---
+
+
+def test_trusted_types_cover_a_real_model_file(tmp_path):
+    # If a new class ends up inside the model (or a library changes its internals), loading with
+    # our allow-list fails HERE and not on startup in production.
+    df = make_df()
+    model = gradient_boosting().fit(df[FEATURES], df[LABEL])
+    calibrator = fit_calibrator("platt", model.predict_proba(df[FEATURES])[:, 1], df[LABEL])
+    scorer = CalibratedScorer(model, calibrator)
+    path = tmp_path / "model.skops"
+    skops.io.dump(scorer, path)
+    loaded = skops.io.load(path, trusted=TRUSTED_TYPES)
+    sample = df[FEATURES].head(20)
+    assert np.allclose(loaded.predict_proba(sample), scorer.predict_proba(sample))
+
+
+def test_a_type_outside_our_list_is_refused(tmp_path):
+    path = tmp_path / "other.skops"
+    skops.io.dump(CalibratedScorer(None, None), path)
+    with pytest.raises(UntrustedTypesFoundException):
+        skops.io.load(path, trusted=[])
+
+
+def test_startup_fails_clearly_when_no_model_is_registered(monkeypatch):
+    monkeypatch.setattr(MlflowClient, "search_model_versions", lambda *a, **k: [])
+    with pytest.raises(RuntimeError, match="No registered model"):
+        load_registered_model()
+
+
+def test_json_safe_turns_nan_and_numpy_into_plain_values():
+    nan_reason = {"feature": "amount_vs_card_avg_7d", "value": float("nan"), "contribution": 1.0}
+    assert _json_safe(nan_reason)["value"] is None
+    number = {"feature": "amount", "value": np.float64(9.5), "contribution": 1.0}
+    assert type(_json_safe(number)["value"]) is float
+    category = {"feature": "country", "value": np.str_("PT"), "contribution": 1.0}
+    assert type(_json_safe(category)["value"]) is str

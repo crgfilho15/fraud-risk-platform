@@ -13,6 +13,8 @@ x-app: &app
     POSTGRES_HOST: postgres
     MLFLOW_TRACKING_URI: http://mlflow:5000
 
+# Ports are published on 127.0.0.1 only: MLflow has no login and the database password in
+# .env.example is a placeholder. Change it before exposing anything beyond your own machine.
 services:
   postgres:
     image: postgres:18
@@ -21,7 +23,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       # Postgres 18+ keeps its data under /var/lib/postgresql (not .../data).
       - pgdata:/var/lib/postgresql
@@ -42,7 +44,7 @@ services:
       --serve-artifacts
       --allowed-hosts "mlflow:5000,localhost:5000"
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     volumes:
       - mlflowdata:/mlflow
     healthcheck:
@@ -62,11 +64,13 @@ services:
       mlflow:
         condition: service_healthy
     restart: "no"
+    healthcheck:
+      disable: true  # the image checks port 8000; this job is not a server
 
   api:
     <<: *app
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       trainer:
         condition: service_completed_successfully
