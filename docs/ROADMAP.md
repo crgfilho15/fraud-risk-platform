@@ -1,6 +1,6 @@
 # Roadmap
 
-Current phase: 2
+Current phase: 3
 
 Time: 8 to 10 hours per week, thesis first. Pause 21 Dec to 4 Jan. If a week is lost, extend the phase; do not cut planned items such as the mule ring pattern or SHAP (owner decision, 2026-12-02). Each phase ends in a working, publishable state and unlocks a true CV line.
 
@@ -18,9 +18,9 @@ Time: 8 to 10 hours per week, thesis first. Pause 21 Dec to 4 Jan. If a week is 
 - CV line unlocked: "Built a fraud-detection pipeline with SQL features, temporal validation and MLflow tracking (synthetic data)."
 
 ## Phase 2: serving and containers (to end Jan)
-- [ ] FastAPI `/health` and `/score` with reasons, tests
-- [ ] Dockerfile and docker compose (api, postgres, mlflow) working from a clean clone
-- CV line: "Served the model through a containerized FastAPI service with automated tests and CI."
+- [x] FastAPI `/health` and `/score` with reasons, tests (16 API tests, 111 in total; 422 on invalid input; about 35 ms per call; real model flags 188 of 200 test-period frauds and 0 of 200 normal rows, synthetic data)
+- [x] Dockerfile and docker compose (api, postgres, mlflow) working from a clean clone (fresh clone of commit 005f2e2, only `.env.example` copied, empty volumes: 4 services OK, `/health` 200, `/score` flagged, invalid input 422, 2026-12-04; CI job `stack` green on 47323843909)
+- CV line unlocked: "Served the model through a containerized FastAPI service with automated tests and CI."
 
 ## Phase 3: orchestration and monitoring (Feb)
 - [ ] Airflow DAG: build features, retrain, evaluate, promote only if better

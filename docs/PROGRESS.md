@@ -1,12 +1,18 @@
 # Progress
 
 Last session: 2026-12-04
-Current phase: 2 (phase 0 closed 2026-12-02 and phase 1 closed 2026-12-03 by `/phase-gate`; reviewer found no leakage and no secrets)
+Current phase: 3 (phases 0 and 1 closed by `/phase-gate`; phase 2 closed 2026-12-04, reviewer found no blockers and its findings were fixed)
 
 ## CV and LinkedIn line unlocked
 Phase 1 unlocked this line (use it only after CI is green on the final phase 1 commit, see below):
 
 > Built a fraud-detection pipeline with SQL features, temporal validation and MLflow tracking (synthetic data).
+
+Phase 2 unlocked this line (use it only after CI is green on the final phase 2 commit `005f2e2` or a later one; the owner must push first, then check `gh run list --limit 3`):
+
+> Served the model through a containerized FastAPI service with automated tests and CI (synthetic data).
+
+Phase 2 gate (2026-12-04): both items met, evidence in `docs/ROADMAP.md`. Not claimable yet: orchestration, monitoring, cloud, LLM assistant.
 
 Say "synthetic data" every time. Do not add numbers such as PR-AUC 0.97 to a CV: they show that the model recovers patterns I wrote, not real fraud. Not claimable yet: serving, Docker, orchestration, monitoring, cloud, LLM assistant.
 
@@ -91,9 +97,10 @@ ruff format --check .
 - Run: `cp .env.example .env && docker compose up --build`, then `curl localhost:8000/health`.
 
 ## Next step (resume here)
-**Close phase 2.**
-1. Ask the reviewer subagent to review the diff since `37a1fee` (leakage, honesty, privacy, test gaps), fix what it finds, then run `/phase-gate`. The CV line for phase 2 is unlocked only after that.
-2. Possible small items before the gate, only if the reviewer asks: `/explain` endpoint (rules mention it as "later"), a build argument to put the git commit in the image, optional API key.
+**Phase 3: orchestration and monitoring (Airflow, then Evidently).**
+0. Owner: `git push`, then `gh run list --limit 3` to confirm CI is green on `005f2e2`. Only then use the phase 2 CV line.
+1. Present the plan for phase 3 (it touches many files) and record the decisions in DECISIONS. Questions to settle in the plan: Airflow in the same compose or a separate one (it is heavy; check the current stable version and the official compose file), what the DAG does (build features, retrain, evaluate against the current model, promote only if better, using the MLflow registry alias), and how to simulate drift for Evidently.
+2. First small step: a DAG with one task that runs `python -m fraudrisk.pipeline`, with a test that imports the DAG without errors.
 
 Owner pending (exercises):
 1. Block 4: run `python -m fraudrisk.models.train`, change `COST_FN` from 10 to 1, run again, undo with `git checkout src/fraudrisk/models/train.py`.
