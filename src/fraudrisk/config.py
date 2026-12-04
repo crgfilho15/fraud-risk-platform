@@ -47,3 +47,8 @@ def mlflow_tracking_uri() -> str:
     Set MLFLOW_TRACKING_URI to point to a server later (phase 2 onwards).
     """
     return os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
+
+
+def model_name() -> str:
+    """Name of the registered MLflow model the API serves (latest version is used)."""
+    return os.environ.get("MODEL_NAME", "fraud-gradient-boosting")

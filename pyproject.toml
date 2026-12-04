@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Fraud detection platform on synthetic data"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.165",
     "matplotlib>=3.11",
     "mlflow>=3.18",
     "numpy>=2.5",
@@ -15,10 +16,11 @@ dependencies = [
     "psycopg[binary]>=3.3",
     "scikit-learn>=1.9",
     "shap>=0.54",
+    "uvicorn>=0.55",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9.0", "ruff>=0.17"]
+dev = ["httpx2>=2.17", "pytest>=9.0", "ruff>=0.17"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
