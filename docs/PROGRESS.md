@@ -78,7 +78,7 @@ ruff format --check .
 - Tests: 94 pass locally after the reviewer follow-ups (88 at the end of block 5, 66 at block 4). Learn note `docs/learn/06-mlflow-calibration-shap.md`; 4 questions in INTERVIEW_BANK; 3 decisions in DECISIONS.
 - Checked on validation (block 6): per pattern, caught share at the calibrated threshold 0.92 to 0.99; the top SHAP reasons match the patterns, except that the mule ring is caught mostly through amount and card totals, not `merchant_cards_*`. `amount` appears in every pattern (generator shortcut). Written in README. Confirmed green on GitHub (run 47121984804, 88 passed): 1 min 24 s in total, of which `pip install` with MLflow and SHAP took 45 s and pytest 16 s. Acceptable.
 
-## Phase 2, block 1 (2026-12-04): API and Docker stack, done locally (CI job not yet confirmed)
+## Phase 2, block 1 (2026-12-04): API and Docker stack, done, CI green (run 47323843909: `test` and `stack`)
 - `src/fraudrisk/api/`: `schemas.py` (Pydantic contract), `service.py` (scoring + SHAP reasons, model loading), `main.py` (`GET /health`, `POST /score`, `create_app(loader)` factory). `/score` takes features already computed (decision in DECISIONS).
 - Model loaded with `skops.io.load(..., trusted=TRUSTED_TYPES)` after `mlflow.artifacts.download_artifacts`. CORRECTION: the earlier note that `mlflow.sklearn.load_model` accepts `skops_trusted_types` was wrong for MLflow 3.18 (only `log_model` does).
 - `tests/test_api.py`: 12 tests (schema equals FEATURES, 422 cases, fraud above normal, null ratio, latency about 35 ms per call). Total: 107 pass with the database up.
@@ -86,15 +86,14 @@ ruff format --check .
 - `Dockerfile` (slim, non-root, editable install, 1.33 GB), `docker-compose.yml` (postgres, mlflow server with SQLite volume, one-shot `trainer`, api), `requirements.lock` (pip-compile in Linux, `make lock`), `.dockerignore`, `make up` and `make down`.
 - Tested from a CLEAN CLONE (fresh folder, only `.env.example` copied, empty volumes): all four services OK in about 4 min, `/health` and `/score` answer. That test found a broken Dockerfile line (a literal `
 ` from `sed`), fixed. Bug found and fixed: `git_info()` crashed without the `git` binary (test added).
-- CI got a `stack` job (build, `up`, call `/health` and `/score`). NOT yet run on GitHub: the owner must push.
+- CI got a `stack` job (build, `up`, call `/health` and `/score`). Confirmed green on GitHub (run 47323843909, 2 min 45 s): the stack also starts from a clean runner.
 - Decisions in DECISIONS (phase order kept, features in the request, skops loading, Docker design). Learn note `docs/learn/07-api-docker-stack.md`; 3 questions in INTERVIEW_BANK. README updated (what runs, how to run the stack).
 - Run: `cp .env.example .env && docker compose up --build`, then `curl localhost:8000/health`.
 
 ## Next step (resume here)
 **Close phase 2.**
-1. Owner pushes; check both CI jobs (`test` and the new `stack`) are green: `gh run list --limit 3`. If `stack` fails, read `gh run view --log-failed` first.
-2. Ask the reviewer subagent to review the diff since `37a1fee` (leakage, honesty, privacy, test gaps), fix what it finds, then run `/phase-gate`. The CV line for phase 2 is unlocked only after that.
-3. Possible small items before the gate, only if the reviewer asks: `/explain` endpoint (rules mention it as "later"), a build argument to put the git commit in the image, optional API key.
+1. Ask the reviewer subagent to review the diff since `37a1fee` (leakage, honesty, privacy, test gaps), fix what it finds, then run `/phase-gate`. The CV line for phase 2 is unlocked only after that.
+2. Possible small items before the gate, only if the reviewer asks: `/explain` endpoint (rules mention it as "later"), a build argument to put the git commit in the image, optional API key.
 
 Owner pending (exercises):
 1. Block 4: run `python -m fraudrisk.models.train`, change `COST_FN` from 10 to 1, run again, undo with `git checkout src/fraudrisk/models/train.py`.
